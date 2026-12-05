@@ -275,7 +275,10 @@ pub fn publish_descriptions(wanted: &[String]) -> Result<()> {
         // and nothing registers again by itself, so init starts each of
         // those services again, as the installed system's init does
         // whenever its directory restarts.
-        let registered = registered()?;
+        // A directory of the older kind cannot list what has registered
+        // with it; what registered then is started again by init, which is
+        // what this asks for either way.
+        let registered = registered().unwrap_or_default();
         let was = crate::services::running(DIRECTORY_PROGRAM);
         skyward_sys::set_prop("ctl.restart", DIRECTORY_SERVICE).context("have the service directory start again")?;
         answering_again(was)?;
