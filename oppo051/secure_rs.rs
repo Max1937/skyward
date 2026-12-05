@@ -96,10 +96,11 @@ pub fn prepare_hardware_directory(wanted: &[String]) -> Result<()> {
     let Some(at) = bundle(RUNTIME_BUNDLE).ok().flatten() else {
         return Ok(());
     };
-    let from = at
-        .join(BUNDLE_LOADER)
-        .filter(|p| p.is_file())
-        .with_context(|| format!("the installed system carries no {RUNTIME_BUNDLE}, which holds the loader its own programs ask for"))?;
+    let from = at.join(BUNDLE_LOADER);
+    ensure!(
+        from.is_file(),
+        "the installed system carries no {RUNTIME_BUNDLE}, which holds the loader its own programs ask for"
+    );
     let dir = loader.parent().expect("the loader is in a directory");
     fs::create_dir_all(dir).with_context(|| format!("make {}", dir.display()))?;
     // Made under the recovery's own umask the folder is root's alone, and
