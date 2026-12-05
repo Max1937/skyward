@@ -151,7 +151,11 @@ pub fn unmount_base(base: &str) -> Result<()> {
     let at = entry.recovery_mount_point();
     if let Some(shown) = mount::visible(&at)? {
         if shown.device == skyward_block::devnum(entry.device())? {
-            mount::umount(&at).with_context(|| format!("unmount {}", at.display()))?;
+            // The phone's own programs hold files on these partitions, and
+            // the firmware folder is mounted below /vendor: a plain umount
+            // is EBUSY while they are open, so the mount leaves the tree and
+            // ends when what holds it is done.
+            mount::umount_detach(&at).with_context(|| format!("unmount {}", at.display()))?;
         }
     }
     Ok(())
@@ -206,11 +210,10 @@ pub fn whole(base: &str, name: &str) -> Result<Whole> {
 /// only leaves the tree.
 pub fn release(busy: &[PathBuf]) -> Result<()> {
     for mounted in mounted_partitions()?.into_iter().rev() {
-        if busy.contains(&mounted.mount_point) {
-            mount::umount_detach(&mounted.mount_point).with_context(|| format!("detach {}", mounted.mount_point.display()))?;
-        } else {
-            mount::umount(&mounted.mount_point).with_context(|| format!("unmount {}", mounted.mount_point.display()))?;
-        }
+        // These partitions back the phone's own services, which keep files
+        // open in them; a mount that leaves the tree now ends when the last
+        // of those files is closed.
+        mount::umount_detach(&mounted.mount_point).with_context(|| format!("detach {}", mounted.mount_point.display()))?;
     }
     Ok(())
 }
