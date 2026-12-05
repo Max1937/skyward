@@ -58,9 +58,11 @@ firmware = [
     # The NV image the kernel asks for by this subpath once pronto is up.
     # It lives under the board-id folders in the vendor partition, not where
     # the loader looks, so place it in the recovery's firmware folder.
-    { name = "wlan/prima/WCNSS_qcom_wlan_nv.bin", path = "/vendor/firmware/wlan/16061/WCNSS_qcom_wlan_nv.bin" },
-    { name = "wlan/prima/WCNSS_cfg.dat", path = "/vendor/firmware/wlan/prima/WCNSS_cfg.dat" },
-    { name = "wlan/prima/WCNSS_wlan_dictionary.dat", path = "/vendor/firmware/wlan/prima/WCNSS_wlan_dictionary.dat" },
+    # The files are carried in the recovery's own ramdisk so that the
+    # WLAN starts even when the vendor partition is not mounted.
+    { name = "wlan/prima/WCNSS_qcom_wlan_nv.bin", path = "/skyward/firmware/WCNSS_qcom_wlan_nv.bin" },
+    { name = "wlan/prima/WCNSS_cfg.dat", path = "/skyward/firmware/WCNSS_cfg.dat" },
+    { name = "wlan/prima/WCNSS_wlan_dictionary.dat", path = "/skyward/firmware/WCNSS_wlan_dictionary.dat" },
 ]
 interface = "wlan0"
 supplicant = "/system/bin/wpa_supplicant"
@@ -125,3 +127,30 @@ groups = ["root"]
 # The directory the vendor partition's own hardware services register
 # with, which is a second one beside the rest of the phone's, and which the
 # two services below register into. A recovery carries none of it either.
+
+[haptics]
+resonance = "/sys/class/leds/vibrator/max_brightness"
+strength = { lightest = 0.5, strongest = 1.0 }
+
+# The partitions a backup of the baseband and EFS takes. The sensors'
+# calibration is in persist.
+[backup]
+efs = ["modemst1", "modemst2", "fsg", "fsc", "persist"]
+
+# Where the phone's own programs keep logs in the data partition; erasing
+# keeps the folders and takes their files.
+[wipe]
+logs = [
+    "/data/vendor/wifi",
+    "/data/vendor/ramdump",
+    "/data/vendor/ssrdump",
+    "/data/vendor/tombstones",
+    "/data/vendor/wlan_logs",
+]
+
+# What the image has to have for this phone's display to come up, beyond the
+# stock recovery: the kernel's DTS leaves qcom,mdss_dsi@0's ext_byte0/byte1 and
+# ext_pixel0/1 clocks pointing at the DSI PLLs instead of the gcc-mdss wrapper,
+# so clk_set_rate answers -EINVAL and the panel stays dark once anything blanks
+# it. The panel node also lacks the mi,* brightness maxima the UI reads.
+# Both are dealt with in the kernel tree, not here.
