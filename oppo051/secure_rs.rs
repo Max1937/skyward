@@ -254,9 +254,20 @@ pub fn publish_descriptions(wanted: &[String]) -> Result<()> {
     // The first it does not know described settles that it starts again.
     let mut unknown = false;
     for name in wanted {
-        if !skyward_binder::service::declared(&binder, name).with_context(|| format!("ask the service directory whether it knows {name} described"))? {
-            unknown = true;
-            break;
+        // A directory of the older kind cannot be asked this at all; one
+        // that answers nothing is taken as not knowing, which costs only
+        // that it starts again.
+        match skyward_binder::service::declared(&binder, name) {
+            Ok(true) => {}
+            Ok(false) => {
+                unknown = true;
+                break;
+            }
+            Err(e) => {
+                eprintln!("the service directory could not be asked about {name}: {e:#}");
+                unknown = true;
+                break;
+            }
         }
     }
     if unknown || rewritten > 0 {
