@@ -24,9 +24,11 @@ const TICKS_STRENGTH: f32 = 0.415;
 const TICKS_REST: Duration = Duration::from_millis(40);
 
 /// How long a click and the ticks play on a motor driven through sysfs,
-/// where the driver takes a length rather than samples.
-const LEDS_CLICK: Duration = Duration::from_millis(35);
-const LEDS_TICKS: Duration = Duration::from_millis(110);
+/// where the driver takes a length rather than samples. The A57's timed
+/// motor needs longer than the few swings a sample player does: 35 ms is
+/// too short to be felt, while 150 ms is the length its own system uses.
+const LEDS_CLICK: Duration = Duration::from_millis(150);
+const LEDS_TICKS: Duration = Duration::from_millis(180);
 
 /// The vibration motor, played either through the kernel's force-feedback
 /// events or, on phones like the OPPO A57 whose driver is a timed output,
