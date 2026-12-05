@@ -57,6 +57,7 @@ jobs:
         with:
           name: source051
           path: upstream/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
