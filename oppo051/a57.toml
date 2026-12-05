@@ -63,8 +63,8 @@ firmware = [
     { name = "wlan/prima/WCNSS_wlan_dictionary.dat", path = "/vendor/firmware/wlan/prima/WCNSS_wlan_dictionary.dat" },
 ]
 interface = "wlan0"
-supplicant = "/vendor/bin/hw/wpa_supplicant"
-libraries = ["/system/lib64", "/vendor/lib64"]
+supplicant = "/system/bin/wpa_supplicant"
+libraries = ["/system/lib64"]
 driver = "nl80211"
 service = "android.hardware.wifi.supplicant.ISupplicant/default"
 probe = "http://connect.rom.miui.com/generate_204"
@@ -86,17 +86,17 @@ recovery = "4fb32feb0cea3f1b800a0ea014a45d15bab3dce10846914c32353e97b42d3959"
 # /dev/wcnss_ctrl. The phone's own init.qcom.rc starts these two in class
 # core; a recovery carries none of them.
 [[service]]
-path = "/vendor/bin/qrtr-ns"
+path = "/system/bin/qrtr-ns"
 args = ["-f"]
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 user = "vendor_qrtr"
 groups = ["vendor_qrtr"]
 capabilities = ["NET_BIND_SERVICE"]
 
 [[service]]
-path = "/vendor/bin/irsc_util"
+path = "/system/bin/irsc_util"
 args = ["/vendor/etc/sec_config"]
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 user = "root"
 groups = ["root"]
 oneshot = true
@@ -106,8 +106,8 @@ oneshot = true
 # NV calibration data. It has to run before anything asks for wlan0. Its
 # init.target.rc runs it as system in system,wifi,radio, oneshot.
 [[service]]
-path = "/vendor/bin/wcnss_service"
-libraries = ["/system/lib64", "/vendor/lib64"]
+path = "/system/bin/wcnss_service"
+libraries = ["/system/lib64"]
 user = "system"
 groups = ["system", "wifi", "radio"]
 
@@ -118,7 +118,7 @@ groups = ["system", "wifi", "radio"]
 # answers that the service is not there.
 [[service]]
 path = "/system/bin/hwservicemanager"
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 ready_property = "hwservicemanager.ready"
 user = "root"
 groups = ["root"]
@@ -127,9 +127,9 @@ groups = ["root"]
 # with, which is a second one beside the rest of the phone's, and which the
 # two services below register into. A recovery carries none of it either.
 [[service]]
-path = "/vendor/bin/vndservicemanager"
+path = "/system/bin/vndservicemanager"
 args = ["/dev/vndbinder"]
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 user = "system"
 groups = ["system", "readproc"]
 
@@ -139,22 +139,22 @@ groups = ["system", "readproc"]
 # keys and check screen locks. They are the phone's own programs, run as
 # its own init runs them.
 [[service]]
-path = "/vendor/bin/qseecomd"
-libraries = ["/system/lib64", "/vendor/lib64"]
+path = "/system/bin/qseecomd"
+libraries = ["/system/lib64"]
 ready_property = "vendor.sys.listeners.registered"
 user = "root"
 groups = ["root", "drmrpc"]
 
 [[service]]
-path = "/vendor/bin/hw/android.hardware.keymaster@3.0-service"
-libraries = ["/system/lib64", "/vendor/lib64"]
+path = "/system/bin/android.hardware.keymaster@3.0-service"
+libraries = ["/system/lib64"]
 ready_hardware_service = "android.hardware.keymaster@3.0::IKeymasterDevice/default"
 user = "nobody"
 groups = ["drmrpc"]
 
 [[service]]
-path = "/vendor/bin/hw/android.hardware.gatekeeper@1.0-service"
-libraries = ["/system/lib64", "/vendor/lib64"]
+path = "/system/bin/android.hardware.gatekeeper@1.0-service"
+libraries = ["/system/lib64"]
 ready_hardware_service = "android.hardware.gatekeeper@1.0::IGatekeeper/default"
 user = "root"
 groups = ["root"]

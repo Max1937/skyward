@@ -534,6 +534,15 @@ fn load_modules(cfg: &DeviceConfig, names: &[String]) -> Result<Vec<PathBuf>> {
 fn bring_up(cfg: &DeviceConfig, slot: skyward_vab::Slot, found: Result<keys::Found>) -> Result<()> {
     let nodes = skyward_sys::ueventd::apply()?;
     skyward_sys::kmsg(&format!("{nodes} device nodes given the owner their phone describes"))?;
+    // A recovery's own init makes only the binder device the framework uses;
+    // the phone's own hardware services open the other two, which binderfs
+    // already holds under the names init does not link them by.
+    for (from, to) in [("/dev/binderfs/hwbinder", "/dev/hwbinder"), ("/dev/binderfs/vndbinder", "/dev/vndbinder")] {
+        if Path::new(from).exists() && !Path::new(to).exists() {
+            let linked = std::os::unix::fs::symlink(from, to);
+            skyward_sys::kmsg(&format!("{to}: {}", if linked.is_ok() { "linked" } else { "not linked" }))?;
+        }
+    }
     let props = skyward_info::installed_props(slot)?;
     adopt_installed_version(&props)?;
     // Without logd the phone's own programs still run, and only what they
