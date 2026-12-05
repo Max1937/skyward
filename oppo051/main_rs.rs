@@ -531,16 +531,10 @@ fn load_modules(cfg: &DeviceConfig, names: &[String]) -> Result<Vec<PathBuf>> {
 /// among the phone's partitions: where what the partitions say could not
 /// be made out, the phone's devices are up before that is said.
 #[cfg(target_os = "android")]
-fn bring_up(cfg: &DeviceConfig, slot: Option<skyward_vab::Slot>, found: Result<keys::Found>) -> Result<()> {
+fn bring_up(cfg: &DeviceConfig, slot: skyward_vab::Slot, found: Result<keys::Found>) -> Result<()> {
     let nodes = skyward_sys::ueventd::apply()?;
     skyward_sys::kmsg(&format!("{nodes} device nodes given the owner their phone describes"))?;
-    // A device that is not A/B keeps its system and vendor on partitions of
-    // their own rather than in super, so the properties the phone's own
-    // programs are told apart by are the ones the bootloader passed.
-    let props = match slot {
-        Some(slot) => skyward_info::installed_props(slot)?,
-        None => skyward_sys::props(skyward_info::BOOT_PROPS).into_iter().collect(),
-    };
+    let props = skyward_info::installed_props(slot)?;
     adopt_installed_version(&props)?;
     // Without logd the phone's own programs still run, and only what they
     // log is lost, so why it did not start goes to the kernel log.
@@ -830,8 +824,13 @@ fn recovery() -> Result<()> {
             // erasing them, which may take super with them, and undoing
             // shared blocks, which writes to the slot's own.
             let mut programs = cfg.services.clone();
-            if !matches!(request.work, bcb::Work::Fastboot | bcb::Work::WipeAb { .. } | bcb::Work::UnshareBlocks) {
-                programs.extend(prepare(&cfg, skyward_vab::current_slot()?)?);
+            // A phone that is not A/B keeps nothing in super, so there is no
+            // slot to map and no slot's partitions to bring up; the recovery
+            // runs from the partitions the kernel already mounted.
+            if !matches!(request.work, bcb::Work::Fastboot | bcb::Work::WipeAb { .. } | bcb::Work::UnshareBlocks)
+                && let Some(slot) = skyward_vab::current_slot()?
+            {
+                programs.extend(prepare(&cfg, slot)?);
             }
             let root = Path::new("/");
             ui::run(&cfg, &programs, &root.join(ramdisk::FONT), &root.join(ramdisk::MONO), request, Screen::Home, None)
@@ -852,16 +851,7 @@ fn recovery() -> Result<()> {
 /// stay usable when super cannot be mounted, as after it is wiped, so the
 /// reason goes to the kernel log instead.
 #[cfg(target_os = "android")]
-fn prepare(cfg: &DeviceConfig, slot: Option<skyward_vab::Slot>) -> Result<Vec<skyward_config::Service>> {
-    // A device that is not A/B keeps nothing in super: there are no slot
-    // partitions to map, but the phone's own programs still have to be
-    // brought up from the partitions it mounts itself.
-    let Some(slot) = slot else {
-        if let Err(e) = bring_up(cfg, None, Err(anyhow!("the phone is not A/B"))) {
-            skyward_sys::kmsg(&format!("devices not brought up: {e:#}"))?;
-        }
-        return Ok(Vec::new());
-    };
+fn prepare(cfg: &DeviceConfig, slot: skyward_vab::Slot) -> Result<Vec<skyward_config::Service>> {
     match skyward_vab::mount_partitions(slot) {
         Ok(mounts) => {
             for d in &mounts.damaged {
@@ -875,7 +865,7 @@ fn prepare(cfg: &DeviceConfig, slot: Option<skyward_vab::Slot>) -> Result<Vec<sk
             let programs = steps.map(keys::programs).unwrap_or_default();
             // Without them the screen still shows and the keys still work,
             // so this reason goes to the kernel log as well.
-            if let Err(e) = bring_up(cfg, Some(slot), found) {
+            if let Err(e) = bring_up(cfg, slot, found) {
                 skyward_sys::kmsg(&format!("devices not brought up: {e:#}"))?;
             }
             Ok(programs)
