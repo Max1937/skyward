@@ -83,6 +83,8 @@ pub use wlan::*;
 /// The pages of the recovery.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
+    /// The slide-to-unlock page the recovery starts on.
+    Lock,
     Decrypt,
     Home,
     Settings,
@@ -194,6 +196,8 @@ pub enum Screen {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Confirm {
+    /// The lock screen's slide to unlock.
+    Unlock,
     Reboot,
     Wipe,
     Flash,
@@ -752,7 +756,7 @@ const SLIDER_STEP: f32 = 0.1;
 pub const SLIDER_START: f32 = SLIDER_STEP;
 /// The vibration slider starts well into its span: a phone whose motor is
 /// a timed output is barely felt at one step from the left end.
-pub const VIBRATION_START: f32 = 0.95;
+pub const VIBRATION_START: f32 = 0.6;
 /// While the backlight eases, it steps once a frame of a 120 Hz panel.
 const BACKLIGHT_STEP_MS: u64 = 8;
 /// Just after the panel lights, a touch or key only keeps it awake: the

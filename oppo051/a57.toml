@@ -54,16 +54,7 @@ modules = []
 # other values register a wlan0 that refuses SIOCSIFFLAGS(IFF_UP) with
 # EINVAL (os error 22). Write it before bringing the interface up.
 writes = [{ path = "/sys/module/wlan/parameters/con_mode", value = "0" }]
-firmware = [
-    # The NV image the kernel asks for by this subpath once pronto is up.
-    # It lives under the board-id folders in the vendor partition, not where
-    # the loader looks, so place it in the recovery's firmware folder.
-    # The files are carried in the recovery's own ramdisk so that the
-    # WLAN starts even when the vendor partition is not mounted.
-    { name = "wlan/prima/WCNSS_qcom_wlan_nv.bin", path = "/skyward/firmware/WCNSS_qcom_wlan_nv.bin" },
-    { name = "wlan/prima/WCNSS_cfg.dat", path = "/skyward/firmware/WCNSS_cfg.dat" },
-    { name = "wlan/prima/WCNSS_wlan_dictionary.dat", path = "/skyward/firmware/WCNSS_wlan_dictionary.dat" },
-]
+firmware = []  # carried in the image at /etc/firmware/wlan/prima/
 interface = "wlan0"
 supplicant = "/system/bin/wpa_supplicant"
 libraries = ["/system/lib64"]
