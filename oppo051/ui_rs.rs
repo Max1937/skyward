@@ -111,7 +111,14 @@ impl Backlight {
                 .parse()
                 .with_context(|| format!("parse {name}"))
         };
-        let top = normal_max(read("max_brightness")?)?;
+        let max = read("max_brightness")?;
+        // A kernel that drives the panel through the frame buffer keeps no
+        // msm_drm module to read the panel's normal maximum from; the whole
+        // range is then the normal one.
+        let top = normal_max(max).unwrap_or_else(|e| {
+            eprintln!("backlight: {e:#}; the whole range is the normal maximum");
+            max
+        });
         let level = read("brightness")?;
         Ok(Backlight { path: dir.join("brightness"), top, level })
     }
