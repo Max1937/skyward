@@ -543,6 +543,18 @@ fn bring_up(cfg: &DeviceConfig, slot: skyward_vab::Slot, found: Result<keys::Fou
             skyward_sys::kmsg(&format!("{to}: {}", if linked.is_ok() { "linked" } else { "not linked" }))?;
         }
     }
+    // Some older phones keep what Android calls metadata on a partition they
+    // name differently in their own table, such as reserve2 on the A57; the
+    // programs that read the state there look for the usual name.
+    for alias in ["reserve2", "metadata"] {
+        let from = Path::new(skyward_block::BY_NAME).join(alias);
+        let to = Path::new(skyward_block::BY_NAME).join("metadata");
+        if from.exists() && !to.exists() {
+            let linked = std::os::unix::fs::symlink(&from, &to);
+            skyward_sys::kmsg(&format!("{}: {} as metadata", from.display(), if linked.is_ok() { "linked" } else { "not linked" }))?;
+            break;
+        }
+    }
     let props = skyward_info::installed_props(slot)?;
     adopt_installed_version(&props)?;
     // Without logd the phone's own programs still run, and only what they
