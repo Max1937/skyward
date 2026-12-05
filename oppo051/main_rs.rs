@@ -753,7 +753,13 @@ const BUILD_VERSION: [&str; 3] = ["ro.build.version.release", "ro.build.version.
 #[cfg(target_os = "android")]
 fn adopt_installed_version(props: &std::collections::HashMap<String, String>) -> Result<()> {
     for name in BUILD_VERSION {
-        let value = props.get(name).with_context(|| format!("the installed system says no {name}"))?;
+        // A phone that keeps its partitions of its own, and one whose system
+        // is broken, may say none of these; what is missing is only left as
+        // it was, and the phone's own services still start.
+        let Some(value) = props.get(name) else {
+            eprintln!("the installed system says no {name}");
+            continue;
+        };
         if skyward_sys::prop(name).as_ref() != Some(value) {
             skyward_sys::set_prop(name, value)?;
         }
