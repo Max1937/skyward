@@ -1,5 +1,5 @@
 use abootimg_oxide::{binrw::io::Cursor, Header, HeaderV0Versioned, HeaderV3, OsVersionPatch};
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, Context, Result};
 use std::fs;
 use std::path::Path;
 
