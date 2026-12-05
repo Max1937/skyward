@@ -132,7 +132,6 @@ fn main() -> Result<()> {
             write(&out, &img, &img.to_bytes()?)
         }
         Cmd::Recovery { stock, kernel, binary, system_init, config, font, mono, mono_license, out } => {
-            let size = partition_size(&stock)?;
             let mut img = BootImage::read(&stock)?;
             // A phone whose kernel is built from another source gets it here,
             // in place of the stock image's; the header's addresses and
@@ -184,7 +183,21 @@ fn main() -> Result<()> {
             rd.replace(paths::PROP_DEFAULT, props)?;
             img.ramdisk = rd.encode()?;
             let bytes = img.to_bytes()?;
-            write(&out, &img, &avb::footed(&bytes, "recovery", size, &Sha256::digest(&bytes))?)
+            // New phones put the image in a whole partition ending in an
+            // unsigned AVB footer. Older phones, like the OPPO A57, have a
+            // bootloader that reads the signature patch after the image:
+            // BootImage keeps that trailer when it reads the stock image, so
+            // the image is written on as it is, without an AVB footer.
+            let whole = if img.is_legacy() {
+                // An older phone's bootloader reads the signature patch after
+                // the image; the image is written on as it is, with no AVB
+                // footer. The boot image keeps that trailer when it is read.
+                bytes
+            } else {
+                let size = partition_size(&stock)?;
+                avb::footed(&bytes, "recovery", size, &Sha256::digest(&bytes))?
+            };
+            write(&out, &img, &whole)
         }
         Cmd::Stock { config, out } => {
             let stock = skyward_config::DeviceConfig::load(&config)?.stock.with_context(|| format!("{} names no stock build", config.display()))?;
