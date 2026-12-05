@@ -68,6 +68,7 @@ jobs:
           cp oppo051/block_fsck.rs upstream/crates/skyward-block/src/fsck.rs
           cp oppo051/wlan_rs.rs upstream/crates/skyward/src/wlan.rs
           cp oppo051/services_rs.rs upstream/crates/skyward/src/services.rs
+          cp oppo051/sys_usb.rs upstream/crates/skyward-sys/src/usb.rs
           cp oppo051/pack_mtp.rc upstream/crates/skyward-pack/src/mtp.rc
           cp oppo051/crypto_data.rs upstream/crates/skyward-crypto/src/data.rs
           cp oppo051/decrypt_rs.rs upstream/crates/skyward/src/decrypt.rs
