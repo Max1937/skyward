@@ -52,6 +52,8 @@ jobs:
           # Layer the A57 port files over upstream.
           cp oppo051/haptics.rs upstream/crates/skyward/src/haptics.rs
           cp oppo051/pack_main.rs upstream/crates/skyward-pack/src/main.rs
+          cp oppo051/bootimg_image.rs upstream/crates/skyward-bootimg/src/image.rs
+          cp oppo051/systems_boot.rs upstream/crates/skyward-systems/src/boot.rs
           cp oppo051/a57.toml upstream/devices/a57.toml
       - uses: actions/upload-artifact@v7
         with:
