@@ -55,6 +55,7 @@ jobs:
           cp oppo051/bootimg_image.rs upstream/crates/skyward-bootimg/src/image.rs
           cp oppo051/bootimg_ramdisk.rs upstream/crates/skyward-bootimg/src/ramdisk.rs
           cp oppo051/bootimg_Cargo.toml upstream/crates/skyward-bootimg/Cargo.toml
+          cp oppo051/config_lib.rs upstream/crates/skyward-config/src/lib.rs
           cp oppo051/Cargo.lock upstream/Cargo.lock
           cp oppo051/systems_boot.rs upstream/crates/skyward-systems/src/boot.rs
           cp oppo051/a57.toml upstream/devices/a57.toml
