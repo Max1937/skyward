@@ -90,8 +90,14 @@ pub fn prepare_hardware_directory(wanted: &[String]) -> Result<()> {
     // installed system's programs are loaded by the installed system's
     // loader rather than by the older one a recovery carries.
     let loader = Path::new(EARLY_LOADER);
-    let from = bundle(RUNTIME_BUNDLE)?
-        .map(|at| at.join(BUNDLE_LOADER))
+    // A phone of the older kind keeps no runtime in an APEX bundle and its
+    // own programs are loaded by the loader a recovery carries; there is
+    // nothing to prepare then.
+    let Some(at) = bundle(RUNTIME_BUNDLE).ok().flatten() else {
+        return Ok(());
+    };
+    let from = at
+        .join(BUNDLE_LOADER)
         .filter(|p| p.is_file())
         .with_context(|| format!("the installed system carries no {RUNTIME_BUNDLE}, which holds the loader its own programs ask for"))?;
     let dir = loader.parent().expect("the loader is in a directory");
