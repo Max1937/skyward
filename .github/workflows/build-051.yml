@@ -65,6 +65,8 @@ jobs:
           cp oppo051/vab_Cargo.toml upstream/crates/skyward-vab/Cargo.toml
           cp oppo051/block_mount.rs upstream/crates/skyward-block/src/mount.rs
           cp oppo051/block_fstab.rs upstream/crates/skyward-block/src/fstab.rs
+          cp oppo051/decrypt_rs.rs upstream/crates/skyward/src/decrypt.rs
+          cp oppo051/secure_rs.rs upstream/crates/skyward/src/secure.rs
           cp oppo051/Cargo.lock upstream/Cargo.lock
           cp oppo051/systems_boot.rs upstream/crates/skyward-systems/src/boot.rs
           cp oppo051/a57.toml upstream/devices/a57.toml
