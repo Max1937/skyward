@@ -27,8 +27,8 @@ const TICKS_REST: Duration = Duration::from_millis(40);
 /// where the driver takes a length rather than samples. The A57's timed
 /// motor needs longer than the few swings a sample player does: 35 ms is
 /// too short to be felt, while 150 ms is the length its own system uses.
-const LEDS_CLICK: Duration = Duration::from_millis(150);
-const LEDS_TICKS: Duration = Duration::from_millis(180);
+const LEDS_CLICK: Duration = Duration::from_millis(250);
+const LEDS_TICKS: Duration = Duration::from_millis(280);
 
 /// The vibration motor, played either through the kernel's force-feedback
 /// events or, on phones like the OPPO A57 whose driver is a timed output,
@@ -95,7 +95,10 @@ impl Leds {
         let vmax = dir.join("vmax_mv");
         if vmax.exists() {
             let now = fs::read_to_string(&vmax).ok().and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or(0);
-            if now < 4000 && fs::write(&vmax, "4000").is_err() {
+            // The driver defaults to 2000 mV, barely felt on this motor; its
+            // own system drives it harder. 8000 mV gives the firmest tap the
+            // driver allows; the motor takes only what it needs.
+            if now < 8000 && fs::write(&vmax, "8000").is_err() {
                 eprintln!("haptics: the motor would not take a higher voltage");
             }
         }
