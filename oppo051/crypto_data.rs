@@ -166,7 +166,13 @@ fn show_owner_storage() -> Result<()> {
     if mount::is_mount_point(at)? {
         return Ok(());
     }
-    mount::bind(&Path::new(SHARED_STORAGE).join(OWNER.to_string()), at)
+    let owner = Path::new(SHARED_STORAGE).join(OWNER.to_string());
+    // A phone whose shared storage was left in the older layout keeps what
+    // its owner put there at the top of /data/media, with no per-user
+    // folder: what is there is shown rather than an empty folder.
+    let filled = owner.is_dir() && std::fs::read_dir(&owner).is_ok_and(|mut d| d.next().is_some());
+    let from = if filled { owner } else { Path::new(SHARED_STORAGE).to_path_buf() };
+    mount::bind(&from, at)
 }
 
 /// Close what opening the partition opened, where the recovery opened it:
@@ -223,7 +229,7 @@ pub fn open_without_credential(keys: Option<&KeyMint>) -> Result<Opening> {
     // once the system has made it, which it has not on a partition made
     // afresh that the phone has not started from yet.
     if !encryption::files(&entries) {
-        if Path::new(SHARED_STORAGE).join(OWNER.to_string()).is_dir() {
+        if Path::new(SHARED_STORAGE).is_dir() {
             show_owner_storage()?;
         }
         return Ok(Opening { mounted, closed: Vec::new() });
@@ -233,7 +239,7 @@ pub fn open_without_credential(keys: Option<&KeyMint>) -> Result<Opening> {
     // speak: the partition is open, and what is encrypted in it reads as an
     // empty folder rather than keeping the whole of it closed.
     let Some(service) = keys else {
-        if Path::new(SHARED_STORAGE).join(OWNER.to_string()).is_dir() {
+        if Path::new(SHARED_STORAGE).is_dir() {
             show_owner_storage()?;
         }
         return Ok(Opening { mounted, closed: Vec::new() });
