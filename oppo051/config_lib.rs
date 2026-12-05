@@ -2,6 +2,21 @@ use anyhow::{ensure, Context, Result};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static STATIC_LAYOUT: AtomicBool = AtomicBool::new(false);
+
+/// Whether the phone keeps its partitions of its own: one system, one
+/// vendor, one of everything, with no slots and no dynamic partitions.
+pub fn static_layout() -> bool {
+    STATIC_LAYOUT.load(Ordering::Relaxed)
+}
+
+/// Set whether the phone keeps its partitions of its own; the recovery sets
+/// it from the configuration it loads.
+pub fn set_static_layout(static_layout: bool) {
+    STATIC_LAYOUT.store(static_layout, Ordering::Relaxed);
+}
 
 /// Recovery ramdisk files Skyward reads, adds or changes, as archive paths
 /// (they sit under `/` once the kernel unpacks the ramdisk).
@@ -621,6 +636,9 @@ impl DeviceConfig {
                 }
             }
         }
+        // A phone that is not A/B keeps each partition of its own, with no
+        // slots and nothing in super; the recovery reads that table instead.
+        set_static_layout(!cfg.device.ab);
         Ok(cfg)
     }
 }
