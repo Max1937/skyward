@@ -88,7 +88,7 @@ pub fn start(programs: &[Started], libraries: Option<&Path>) -> Result<()> {
         // ready: waiting is only worth reporting, never worth leaving the
         // rest of the phone's programs unstarted.
         if let Err(e) = ready(&waiting) {
-            eprintln!("{}: {e:#}", s.path);
+            eprintln!("{}: {e:#}", waiting.path);
         }
     }
     Ok(())
