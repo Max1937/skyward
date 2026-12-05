@@ -1401,6 +1401,10 @@ impl<'a> Pages<'a> {
                 app.report(&format!("{e:#}"), monotonic_ms());
             }
         }
+        // The pages say the work is under way while the partition opens, so
+        // that one that takes a while is not taken for one that failed.
+        app.state.data = skyward_ui::app::Data::Opening;
+        app.refresh();
         Ok(Pages {
             cfg,
             programs,
@@ -1440,7 +1444,11 @@ impl<'a> Pages<'a> {
             eraser: None,
             erase_leaves: false,
             rescue_erasing: false,
-            decryptor: None,
+            // The data partition is opened as the recovery starts, so that
+            // its pages work with it without a tap; one whose files need a
+            // credential says so on the page, and one kept as a plain
+            // filesystem opens on its own.
+            decryptor: Some(Decryptor::start(decrypt::Job::Open)?),
             closed: Vec::new(),
             part_worker: None,
             worker: None,

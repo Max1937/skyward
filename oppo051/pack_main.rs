@@ -74,6 +74,13 @@ enum Cmd {
         /// The monospaced typeface's licence, which goes with it.
         #[arg(long)]
         mono_license: PathBuf,
+        /// A file to put in the ramdisk besides those the recovery always
+        /// carries, given as `<path on this computer>:<path in the ramdisk>`,
+        /// mode 0755. A phone whose own programs need a file its stock
+        /// recovery lacks, such as the hardware service directory of the
+        /// older OPPO phones, has it carried here.
+        #[arg(long = "extra")]
+        extras: Vec<String>,
         #[arg(long)]
         out: PathBuf,
     },
@@ -131,7 +138,7 @@ fn main() -> Result<()> {
             img.kernel = BootImage::read(&kernel)?.kernel;
             write(&out, &img, &img.to_bytes()?)
         }
-        Cmd::Recovery { stock, kernel, binary, system_init, config, font, mono, mono_license, out } => {
+        Cmd::Recovery { stock, kernel, binary, system_init, config, font, mono, mono_license, extras, out } => {
             let mut img = BootImage::read(&stock)?;
             // A phone whose kernel is built from another source gets it here,
             // in place of the stock image's; the header's addresses and
@@ -181,6 +188,16 @@ fn main() -> Result<()> {
             let mut props = without(stock_props, &BUILD_VERSION);
             props.extend_from_slice(b"\nro.secure=0\nro.adb.secure=0\nro.debuggable=1\nro.ota.allow_downgrade=true\n");
             rd.replace(paths::PROP_DEFAULT, props)?;
+            // Files the phone's own programs need that its stock recovery
+            // does not carry, such as the hardware service directory.
+            for extra in &extras {
+                let (from, to) = extra
+                    .split_once(':')
+                    .with_context(|| format!("{extra} is not <path on this computer>:<path in the ramdisk>"))?;
+                ensure!(!from.is_empty() && !to.is_empty(), "{extra} names no file or no path in the ramdisk");
+                rd.add(to, 0o755, read(&PathBuf::from(from))?)?;
+                println!("carried {from} as {to}");
+            }
             img.ramdisk = rd.encode()?;
             let bytes = img.to_bytes()?;
             // New phones put the image in a whole partition ending in an
