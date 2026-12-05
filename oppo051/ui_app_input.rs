@@ -207,6 +207,12 @@ impl App {
                     if let Some(p) = &mut self.row_press {
                         p.lift(now);
                     }
+                    // A tap of the motor on every press, as on the phones
+                    // whose buttons are on the touch panel: the older ones
+                    // have no other feedback that a control was taken.
+                    if self.state.vibrate {
+                        fx.push(Effect::Haptic);
+                    }
                     fx.extend(self.act(a, now));
                 }
                 Drag::Press { x, y, action: None, .. } if self.screen() == Screen::Editor => self.place_caret(f, x, y + scroll),

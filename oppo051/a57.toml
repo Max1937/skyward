@@ -130,7 +130,7 @@ groups = ["root"]
 
 [haptics]
 resonance = "/sys/class/leds/vibrator/max_brightness"
-strength = { lightest = 0.5, strongest = 1.0 }
+strength = { lightest = 0.9, strongest = 1.0 }
 
 # The partitions a backup of the baseband and EFS takes. The sensors'
 # calibration is in persist.
