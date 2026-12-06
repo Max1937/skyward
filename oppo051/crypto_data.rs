@@ -826,8 +826,9 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     {
         Ok(synthetic) => synthetic,
         Err(direct) => {
-            let held = key_blob(user, &protector.key_alias())
-                .context("read the key the phone keeps for the user's blob")?;
+            let held = key_blob(user, &protector.key_alias()).with_context(|| {
+                format!("read the key the phone keeps for the user's blob, after the direct way did not open it: {direct:#}")
+            })?;
             let content = crate::user::content(&protector.blob)?;
             if content.len() < NONCE_BYTES + TAG_BYTES {
                 anyhow::bail!("the user's blob is too short to hold anything");
