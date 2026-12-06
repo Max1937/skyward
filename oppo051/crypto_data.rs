@@ -546,14 +546,15 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
         .unwrap_or_else(|e| format!("<{e}>"));
     let _ = (|| -> std::io::Result<()> {
         use std::io::Write;
-        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
-        writeln!(
-            log,
-            "skyward: the data partition's shared key: {} bytes, name {}, /data/misc now lists: {}",
+        let line = format!(
+            "skyward: shared key {} bytes name {} misc {}",
             raw.len(),
             name.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>(),
             plain
-        )
+        );
+        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+        log.write_all(line.as_bytes())?;
+        log.write_all(b"\n")
     })();
     Ok(Some(name))
 }

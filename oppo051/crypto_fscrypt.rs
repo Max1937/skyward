@@ -116,6 +116,17 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
     let mut name = format!("fscrypt:{hex}").into_bytes();
     name.push(0);
     let mut kind = b"logon\0".to_vec();
+    // The older kind of policy keeps the key wrapped in the structure the
+    // phone's own key store writes: the mode it encrypts in, the key itself,
+    // and how much of that key there is. A bare key is refused as an invalid
+    // payload, which is what the kernel logs when it finds one of these.
+    const MODE_AES_256_XTS: u32 = 1;
+    const KEY_BYTES: usize = 64;
+    let mut payload = vec![0u8; 4 + KEY_BYTES + 4];
+    payload[..4].copy_from_slice(&MODE_AES_256_XTS.to_ne_bytes());
+    let take = raw.len().min(KEY_BYTES);
+    payload[4..4 + take].copy_from_slice(&raw[..take]);
+    payload[4 + KEY_BYTES..].copy_from_slice(&(take as u32).to_ne_bytes());
     let joined = unsafe {
         libc::syscall(
             libc::SYS_keyctl,
@@ -131,8 +142,8 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
             libc::SYS_add_key,
             kind.as_mut_ptr() as libc::c_long,
             name.as_mut_ptr() as libc::c_long,
-            raw.as_ptr() as libc::c_long,
-            raw.len() as libc::c_long,
+            payload.as_ptr() as libc::c_long,
+            payload.len() as libc::c_long,
             KEY_SPEC_SESSION_KEYRING,
         )
     };
