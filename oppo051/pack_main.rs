@@ -187,6 +187,11 @@ fn main() -> Result<()> {
                 .data;
             let mut props = without(stock_props, &BUILD_VERSION);
             props.extend_from_slice(b"\nro.secure=0\nro.adb.secure=0\nro.debuggable=1\nro.ota.allow_downgrade=true\n");
+            // A recovery turns the hardware service directory off, as its own
+            // pages want none of the phone's hardware services. The key
+            // services register with it, and the data partition cannot be
+            // opened without them, so it is left on here instead.
+            props.extend_from_slice(b"hwservicemanager.disabled=false\n");
             rd.replace(paths::PROP_DEFAULT, props)?;
             // Files the phone's own programs need that its stock recovery
             // does not carry, such as the hardware service directory.
@@ -195,8 +200,17 @@ fn main() -> Result<()> {
                     .split_once(':')
                     .with_context(|| format!("{extra} is not <path on this computer>:<path in the ramdisk>"))?;
                 ensure!(!from.is_empty() && !to.is_empty(), "{extra} names no file or no path in the ramdisk");
-                rd.add(to, 0o755, read(&PathBuf::from(from))?)?;
-                println!("carried {from} as {to}");
+                let bytes = read(&PathBuf::from(from))?;
+                // A file the stock ramdisk already carries is written over:
+                // the phone's own program is what has to run, and the stock
+                // recovery's copy is not always the one that works with it.
+                match rd.replace(to, bytes.clone()) {
+                    Ok(()) => println!("replaced {to}"),
+                    Err(_) => {
+                        rd.add(to, 0o755, bytes)?;
+                        println!("carried {from} as {to}");
+                    }
+                }
             }
             img.ramdisk = rd.encode()?;
             let bytes = img.to_bytes()?;

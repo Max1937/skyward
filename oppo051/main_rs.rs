@@ -525,6 +525,22 @@ fn load_modules(cfg: &DeviceConfig, names: &[String]) -> Result<Vec<PathBuf>> {
 /// The programs that use the phone's keys come after them, as `found`
 /// among the phone's partitions: where what the partitions say could not
 /// be made out, the phone's devices are up before that is said.
+/// The number the phone gives the account `name`, from its own tables: the
+/// user's where `group` is false, the group's where it is true.
+#[cfg(target_os = "android")]
+fn account_id(name: &str, group: bool) -> Option<u32> {
+    let name = std::ffi::CString::new(name).ok()?;
+    unsafe {
+        if group {
+            let found = libc::getgrnam(name.as_ptr());
+            (!found.is_null()).then(|| (*found).gr_gid)
+        } else {
+            let found = libc::getpwnam(name.as_ptr());
+            (!found.is_null()).then(|| (*found).pw_uid)
+        }
+    }
+}
+
 #[cfg(target_os = "android")]
 fn bring_up(cfg: &DeviceConfig, slot: skyward_vab::Slot, found: Result<keys::Found>) -> Result<()> {
     let nodes = skyward_sys::ueventd::apply()?;
@@ -546,6 +562,23 @@ fn bring_up(cfg: &DeviceConfig, slot: skyward_vab::Slot, found: Result<keys::Fou
         skyward_sys::set_prop("hwservicemanager.disabled", "false")?;
         skyward_sys::kmsg("the hardware service manager is turned back on for the key services")?;
     }
+    // The secure world's door and the memory it is handed: the phone's own
+    // init opens them to the users its key services run as, and a recovery's
+    // leaves them root's alone, which the daemon cannot open.
+    for (node, mode, user, group) in [("/dev/qseecom", 0o660, "system", "drmrpc"), ("/dev/ion", 0o664, "system", "system")] {
+        if Path::new(node).exists() {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(node, std::fs::Permissions::from_mode(mode));
+            if let (Some(uid), Some(gid)) = (account_id(user, false), account_id(group, true)) {
+                if let Ok(path) = std::ffi::CString::new(node) {
+                    unsafe { libc::chown(path.as_ptr(), uid, gid) };
+                }
+            }
+        }
+    }
+    // Keystore 2 keeps its database here, and makes the folder itself only
+    // where it does not exist.
+    let _ = std::fs::create_dir_all("/tmp/misc/keystore");
     // Some older phones keep what Android calls metadata on a partition they
     // name differently in their own table, such as reserve2 on the A57; the
     // programs that read the state there look for the usual name.
