@@ -174,7 +174,10 @@ pub fn collect_with(cfg: &DeviceConfig, battery: Option<Battery>) -> Result<Devi
         kernel: kernel_release()?,
         storage: storage()?,
         battery,
-        slot: skyward_vab::current_slot()?,
+        // A phone that keeps its partitions of its own has no slots to
+        // switch between, even where the recovery works with one as the
+        // name of its partitions.
+        slot: if skyward_config::static_layout() { None } else { skyward_vab::current_slot()? },
         snapshot: skyward_vab::snapshot_state()?,
         boot: Boot { unlocked, verified: skyward_block::boot_param("androidboot.verifiedbootstate")? },
     })
@@ -267,7 +270,7 @@ impl SystemProps {
 const PROP_ORDER: [&str; 8] = ["system", "system_ext", "system_dlkm", "vendor", "vendor_dlkm", "odm_dlkm", "odm", "product"];
 
 /// What init names the properties the bootloader passes.
-pub const BOOT_PROPS: &str = "ro.boot.";
+const BOOT_PROPS: &str = "ro.boot.";
 
 /// The installed system's build properties from its mounted partitions, in
 /// init's order. Partitions init does not list, such as Xiaomi's mi_ext,
