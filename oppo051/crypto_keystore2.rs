@@ -18,10 +18,11 @@ const KEY_BLOB: i64 = 0;
 const PKM_BLOB_PREFIX: &[u8] = b"pKMblob\0";
 
 /// The handle the secure world knows the key named `alias` by. The
-/// database is opened as it lies, without being written to or waiting on
-/// anyone, since the phone it belongs to is not running.
+/// database is opened read only, and not as an immutable file: a phone that
+/// was powered off without warning leaves a log beside its database, and an
+/// immutable open refuses one rather than reading past it.
 pub fn key_blob(database: &Path, alias: &str) -> Result<Vec<u8>> {
-    let at = format!("file:{}?immutable=1", database.display());
+    let at = format!("file:{}?mode=ro", database.display());
     let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI;
     let db = rusqlite::Connection::open_with_flags(&at, flags).with_context(|| format!("open {}", database.display()))?;
     let mut query = db
