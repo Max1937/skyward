@@ -279,18 +279,26 @@ pub fn open_without_credential(service: &dyn KeyService) -> Result<Opening> {
     // longer opens it, still mounts, and what is on it is then read as it
     // lies: that is what a recovery is for, and what the phone's own
     // installer shows of the same partition.
-    if let Err(e) = open_shared(service) {
-        if !reads_as_it_lies() {
-            return Err(e).context("open the key the data partition is wrapped in");
+    // Whether the partition's own key went in. Once it has, the partition
+    // reads as it lies whatever the users' keys do, so that reading says
+    // nothing more about whether a user's files are closed: their keys have
+    // to open, or be asked for.
+    let shared_opened = match open_shared(service) {
+        Ok(_) => true,
+        Err(e) => {
+            if !reads_as_it_lies() {
+                return Err(e).context("open the key the data partition is wrapped in");
+            }
+            println!("skyward: the key that wraps the data partition does not open it, and what is on it reads as it lies: {e:#}");
+            false
         }
-        println!("skyward: the key that wraps the data partition does not open it, and what is on it reads as it lies: {e:#}");
-    }
+    };
     let mut closed = Vec::new();
     let mut owner = Note::default();
     let mut users = match open_users(service) {
         Ok(users) => users,
         Err(e) => {
-            if !reads_as_it_lies() {
+            if shared_opened || !reads_as_it_lies() {
                 return Err(e).context("open the keys of the users' own files");
             }
             println!("skyward: the users' own keys do not open, and their files read as they lie: {e:#}");
