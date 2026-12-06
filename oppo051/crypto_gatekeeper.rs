@@ -144,7 +144,18 @@ impl<'a> Gatekeeper<'a> {
     pub fn open(binder: &'a skyward_binder::driver::Binder, hardware: &'a skyward_binder::driver::Binder) -> Result<Gatekeeper<'a>> {
         use skyward_binder::{hidl, service};
         let not_running = |name: &str| format!("{name} is not running; the phone's credential service has to be started first");
-        if service::declared(binder, SERVICE)? {
+        // A directory that cannot say whether the newer kind is described is
+        // one this recovery asks by name instead: the phone's own credential
+        // service answers to the older name here, and refusing to go on
+        // because a question could not be put would leave it unasked.
+        let described = match service::declared(binder, SERVICE) {
+            Ok(described) => described,
+            Err(e) => {
+                println!("skyward: the directory does not say whether {SERVICE} is described: {e:#}");
+                false
+            }
+        };
+        if described {
             let device = service::find(binder, SERVICE)?.with_context(|| not_running(SERVICE))?;
             return Ok(Gatekeeper::Newer(device));
         }
