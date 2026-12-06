@@ -538,6 +538,14 @@ fn bring_up(cfg: &DeviceConfig, slot: skyward_vab::Slot, found: Result<keys::Fou
             skyward_sys::kmsg(&format!("{to}: {}", if linked.is_ok() { "linked" } else { "not linked" }))?;
         }
     }
+    // The stock recovery's own init turns the hardware service manager off,
+    // as its pages want none of the phone's hardware services. The key
+    // services register with it, so the phone's data partition cannot open
+    // while it is off: it is turned back on here, before they start.
+    if skyward_sys::prop("hwservicemanager.disabled").as_deref() == Some("true") {
+        skyward_sys::set_prop("hwservicemanager.disabled", "false")?;
+        skyward_sys::kmsg("the hardware service manager is turned back on for the key services")?;
+    }
     // Some older phones keep what Android calls metadata on a partition they
     // name differently in their own table, such as reserve2 on the A57; the
     // programs that read the state there look for the usual name.
