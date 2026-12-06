@@ -1029,7 +1029,12 @@ pub fn installing(cx: &Ctx) -> Frame {
         }
         Install::Waiting => {
             let row = standing(l.pick(texts::installing::WAITING), GREEN, Icon::Usb, l.pick(texts::installing::CONNECT));
-            let y = widgets::list(&mut c, t, f, top, &[row]).bottom;
+            // Waiting on a computer has to be leavable from the screen, not
+            // only by the back key: the row ends the sideload the same way.
+            let stop = Row::new(l.pick(texts::installing::CANCEL_ENDS_SIDELOAD)).icon(ORANGE, Icon::Lock);
+            let listed = widgets::list(&mut c, t, f, top, &[row, stop]);
+            let y = listed.bottom;
+            out.extend(hits(&listed.rows[listed.rows.len() - 1..], &[Action::Back]));
             let y = widgets::section(&mut c, t, f, y, l.pick(texts::installing::RUN_ON_COMPUTER));
             let y = widgets::info_card(&mut c, t, f, y, &[(l.pick(texts::installing::SIDELOAD), l.pick(texts::installing::SIDELOAD_FILE_NOTE).into())]);
             widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::SIDELOAD_NOTE))
