@@ -119,6 +119,10 @@ groups = ["root"]
 # with, which is a second one beside the rest of the phone's, and which the
 # two services below register into. A recovery carries none of it either.
 
+[haptics]
+resonance = "/sys/class/leds/vibrator/max_brightness"
+strength = { lightest = 0.5, strongest = 1.0 }
+
 [backup]
 efs = ["modemst1", "modemst2", "fsg", "fsc", "persist"]
 

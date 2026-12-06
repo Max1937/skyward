@@ -88,20 +88,6 @@ impl Leds {
             .ok()
             .and_then(|text| text.trim().parse().ok())
             .unwrap_or(100);
-        // The driver starts at a conservative 2000 mV, which is barely felt
-        // on this phone's motor; its own system and TWRP drive it harder.
-        // Raise the voltage limit before any click, and leave it alone
-        // where the driver does not offer the switch.
-        let vmax = dir.join("vmax_mv");
-        if vmax.exists() {
-            let now = fs::read_to_string(&vmax).ok().and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or(0);
-            // The driver defaults to 2000 mV, barely felt on this motor; its
-            // own system drives it harder. 8000 mV gives the firmest tap the
-            // driver allows; the motor takes only what it needs.
-            if now < 8000 && fs::write(&vmax, "8000").is_err() {
-                eprintln!("haptics: the motor would not take a higher voltage");
-            }
-        }
         Ok(Leds { duration, brightness, activate, max })
     }
 
