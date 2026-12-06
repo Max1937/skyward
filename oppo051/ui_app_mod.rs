@@ -83,8 +83,6 @@ pub use wlan::*;
 /// The pages of the recovery.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
-    /// The slide-to-unlock page the recovery starts on.
-    Lock,
     Decrypt,
     Home,
     Settings,
@@ -196,8 +194,6 @@ pub enum Screen {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Confirm {
-    /// The lock screen's slide to unlock.
-    Unlock,
     Reboot,
     Wipe,
     Flash,

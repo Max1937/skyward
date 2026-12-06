@@ -34,11 +34,6 @@ impl App {
             self.dirty = true;
             self.darkening = None;
             self.curtain.set(true, now);
-            // The screen went dark unattended: coming back asks for the lock
-            // again, as the phone's own system does.
-            if self.screen() != Screen::Lock {
-                self.open(Screen::Lock);
-            }
         }
         self.woke_at = Some(now);
         self.stir(now);
