@@ -409,14 +409,8 @@ fn main() -> Result<()> {
         #[cfg(target_os = "android")]
         Cmd::Data { credential, close: false } => {
             use skyward_crypto::data;
-            let binder = skyward_binder::driver::Binder::open()?;
-            // A partition the phone's table has encrypted in no way opens
-            // with no key service.
-            let service = match data::keyed()? {
-                true => Some(skyward_crypto::keymint::KeyMint::open(&binder)?),
-                false => None,
-            };
-            let opening = data::open_without_credential(service.as_ref())?;
+            let opening = decrypt::with_key_service(data::open_without_credential)
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
             match &opening.mounted {
                 Some(mounted) => {
                     if let Some(checked) = &mounted.checked {
@@ -429,8 +423,9 @@ fn main() -> Result<()> {
             }
             let mut closed = opening.closed;
             let asked = closed.iter().find(|c| !c.made_up).map(|c| c.user);
-            if let (Some(credential), Some(user), Some(service)) = (&credential, asked, &service) {
-                closed = data::unlock(service, &closed, user, credential.as_bytes())?;
+            if let (Some(credential), Some(user)) = (&credential, asked) {
+                closed = decrypt::with_key_service(|service| data::unlock(service, &closed, user, credential.as_bytes()))
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
             }
             for c in &closed {
                 match &c.why {

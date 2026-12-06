@@ -51,6 +51,8 @@ jobs:
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           # Layer the A57 port files over upstream.
           cp oppo051/haptics.rs upstream/crates/skyward/src/haptics.rs
+          cp oppo051/skyward_wipe.rs upstream/crates/skyward/src/wipe.rs
+          cp oppo051/skyward_partwork.rs upstream/crates/skyward/src/partwork.rs
           cp oppo051/main_rs.rs upstream/crates/skyward/src/main.rs
           cp oppo051/ui_rs.rs upstream/crates/skyward/src/ui.rs
           cp oppo051/ui_surface.rs upstream/crates/skyward-ui/src/surface.rs
