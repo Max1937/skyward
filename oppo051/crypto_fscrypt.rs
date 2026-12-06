@@ -69,7 +69,11 @@ pub fn add_key_named(mount: &Path, raw: &[u8], wrapped: bool, naming: Naming) ->
                 Naming::Identifier => find_descriptor(mount)?,
             };
             add_key_to_keyring(&descriptor, raw)?;
-            return Ok(descriptor);
+            // The older kind of policy names its key by those eight bytes
+            // alone; the name it is known by here is that, then nothing.
+            let mut named = [0u8; NAME_BYTES];
+            named[..DESCRIPTOR_BYTES].copy_from_slice(&descriptor);
+            return Ok(named);
         }
         return Err(e).with_context(|| format!("let a key into {}", mount.display()));
     }

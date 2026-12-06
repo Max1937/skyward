@@ -520,9 +520,16 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
     // the newer by a sixteen-byte identifier. The phone writes down whichever
     // of the two it used, at that length; the kernel's answer begins with the
     // same bytes. Comparing a fixed sixteen bytes rejects every v1 phone.
-    let recorded = std::fs::read(SHARED_NAME).with_context(|| format!("read {SHARED_NAME}"))?;
-    if recorded.is_empty() || recorded.len() > name.len() || name[..recorded.len()] != recorded[..] {
-        anyhow::bail!("the key in {SHARED_KEY} is not the one {SHARED_NAME} names ({} bytes against {})", name.len(), recorded.len());
+    // A phone that records no reference at all, as one whose data was made
+    // before that file existed, leaves nothing to compare against.
+    match std::fs::read(SHARED_NAME) {
+        Ok(recorded) => {
+            if recorded.is_empty() || recorded.len() > name.len() || name[..recorded.len()] != recorded[..] {
+                anyhow::bail!("the key in {SHARED_KEY} is not the one {SHARED_NAME} names ({} bytes against {})", name.len(), recorded.len());
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e).with_context(|| format!("read {SHARED_NAME}")),
     }
     Ok(Some(name))
 }
