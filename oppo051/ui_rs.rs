@@ -102,8 +102,15 @@ impl Backlight {
             .iter()
             .find(|d| d.file_name().is_some_and(|n| n == "panel0-backlight"))
             .or(dirs.first())
-            .ok_or_else(|| anyhow!("no backlight device"))?
-            .clone();
+            .cloned()
+            // An older kernel drives the panel through the frame buffer and
+            // exposes its backlight as an led instead of in the backlight
+            // class; the node is the same under either name.
+            .or_else(|| {
+                let led = PathBuf::from("/sys/class/leds/lcd-backlight");
+                led.join("brightness").exists().then_some(led)
+            })
+            .ok_or_else(|| anyhow!("no backlight device"))?;
         let read = |name: &str| -> Result<u32> {
             fs::read_to_string(dir.join(name))
                 .with_context(|| format!("read {}/{name}", dir.display()))?
