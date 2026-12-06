@@ -15,6 +15,7 @@ pub mod keymaster;
 pub mod keymint;
 #[cfg(target_os = "android")]
 pub mod keystore2;
+pub mod keystore1;
 
 /// The phone's key service, of whichever kind its secure world speaks: the
 /// newer `IKeyMintDevice` on phones built from Android 11 on, and the older

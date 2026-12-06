@@ -88,6 +88,8 @@ jobs:
           cp oppo051/crypto_keymaster.rs upstream/crates/skyward-crypto/src/keymaster.rs
           cp oppo051/crypto_lib.rs upstream/crates/skyward-crypto/src/lib.rs
           cp oppo051/crypto_data.rs upstream/crates/skyward-crypto/src/data.rs
+          cp oppo051/crypto_keystore1.rs upstream/crates/skyward-crypto/src/keystore1.rs
+          cp oppo051/crypto_lib.rs upstream/crates/skyward-crypto/src/lib.rs
           cp oppo051/decrypt_rs.rs upstream/crates/skyward/src/decrypt.rs
           cp oppo051/secure_rs.rs upstream/crates/skyward/src/secure.rs
           cp oppo051/input_rs.rs upstream/crates/skyward/src/input.rs

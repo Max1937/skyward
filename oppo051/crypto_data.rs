@@ -694,6 +694,19 @@ fn blobs(user: u32) -> PathBuf {
     Path::new(PROTECTORS).join(user.to_string()).join(BLOBS)
 }
 
+/// The key the phone keeps for `user`'s blob, under `alias`: the newer
+/// kind of store keeps it in a database, and the older kind in a folder of
+/// files beside the credential service's own. Asking the database for a key
+/// a phone never put there fails with the database not opening at all.
+fn key_blob(user: u32, alias: &str) -> Result<Vec<u8>> {
+    let sqlite = Path::new(crate::keystore2::DATABASE);
+    if sqlite.exists() {
+        crate::keystore2::key_blob(sqlite, alias)
+    } else {
+        crate::keystore1::key_blob(Path::new(crate::keystore1::DIRECTORY), user, alias)
+    }
+}
+
 /// Where a phone keeps the credential it made up itself for a user whose
 /// screen lock is the owner's. The file holds a nonce and then the
 /// credential, encrypted under a key the owner's own secret guards.
@@ -803,7 +816,7 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     {
         Ok(synthetic) => synthetic,
         Err(direct) => {
-            let held = crate::keystore2::key_blob(Path::new(crate::keystore2::DATABASE), &protector.key_alias())
+            let held = key_blob(user, &protector.key_alias())
                 .context("read the key the phone keeps for the user's blob")?;
             let content = crate::user::content(&protector.blob)?;
             if content.len() < NONCE_BYTES + TAG_BYTES {
