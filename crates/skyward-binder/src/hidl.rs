@@ -77,7 +77,7 @@ impl Message {
     /// Pad the values written so far up to `to` bytes, which is where a
     /// structure puts a member wider than a word.
     pub fn pad_to(&mut self, to: usize) {
-        while self.data.len() % to != 0 {
+        while !self.data.len().is_multiple_of(to) {
             self.data.push(0);
         }
     }
