@@ -546,14 +546,15 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
             }
         };
         let line = format!(
-            "skyward: shared key {} name {} misc[{}] ukeys[{}] ce[{}] sys[{}] spblob[{}] ce_users={:?}",
+            "skyward: shared key {} name {} misc[{}] ukeys[{}] ce[{}] sysde[{}] spblob[{}] ks[{}] ce_users={:?}",
             raw.len(),
             name.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>(),
             plain,
             list("/data/misc/vold/user_keys"),
             list("/data/misc/vold/user_keys/ce"),
-            list("/data/system"),
+            list("/data/system_de"),
             list("/data/system_de/0/spblob"),
+            list("/data/misc/keystore"),
             users_with_own_files()
         );
         let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;

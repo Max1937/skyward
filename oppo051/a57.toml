@@ -95,8 +95,7 @@ groups = ["root"]
 oneshot = true
 
 [[service]]
-path = "/system/bin/toybox"
-args = ["sh", "-c", "mkdir -p /persist; mount -t ext4 -o ro,nosuid,nodev,noatime /dev/block/bootdevice/by-name/persist /persist 2>/dev/null; exec /vendor/bin/wcnss_service"]
+path = "/vendor/bin/wcnss_service"
 libraries = ["/system/lib64", "/vendor/lib64"]
 user = "system"
 groups = ["system", "wifi", "radio"]
