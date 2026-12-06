@@ -59,11 +59,84 @@ pub fn add_key_named(mount: &Path, raw: &[u8], wrapped: bool, naming: Naming) ->
     arg[HEADER_BYTES..].copy_from_slice(raw);
     let dir = std::fs::File::open(mount).with_context(|| format!("open {}", mount.display()))?;
     if unsafe { libc::ioctl(dir.as_raw_fd(), ADD_KEY as libc::Ioctl, arg.as_mut_ptr()) } != 0 {
-        return Err(std::io::Error::last_os_error()).with_context(|| format!("let a key into {}", mount.display()));
+        let e = std::io::Error::last_os_error();
+        // A kernel older than 4.17 has no call that takes a key for a
+        // filesystem: it keeps keys in the session keyring, named by the
+        // descriptor the policy itself carries.
+        if e.raw_os_error() == Some(libc::ENOTTY) {
+            let descriptor = match naming {
+                Naming::Descriptor(d) => d,
+                Naming::Identifier => find_descriptor(mount)?,
+            };
+            add_key_to_keyring(&descriptor, raw)?;
+            return Ok(descriptor);
+        }
+        return Err(e).with_context(|| format!("let a key into {}", mount.display()));
     }
     let mut name = [0u8; NAME_BYTES];
     name.copy_from_slice(&arg[8..8 + NAME_BYTES]);
     Ok(name)
+}
+
+/// The descriptor an already encrypted folder under `mount` carries, which is
+/// the name the kernel looks its key up by on a kernel of the older kind.
+#[cfg(target_os = "android")]
+fn find_descriptor(mount: &Path) -> Result<[u8; DESCRIPTOR_BYTES]> {
+    let mut tried: Vec<String> = vec![mount.display().to_string()];
+    for guess in ["/data/misc", "/data/system", "/data/data", "/data/vendor"] {
+        let at = Path::new(guess);
+        if at == mount {
+            continue;
+        }
+        tried.push(guess.to_string());
+        if let Ok(Some(policy)) = policy_of(at) {
+            if let Some(d) = policy.descriptor {
+                return Ok(d);
+            }
+        }
+    }
+    bail!("none of {} names a key descriptor", tried.join(", "))
+}
+
+/// Give a key to the session keyring under the name the older kind of policy
+/// looks it up by, which is `fscrypt:` and the descriptor in hex.
+#[cfg(target_os = "android")]
+fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result<()> {
+    /// Where a key the kernel can find from any of this task's files goes.
+    const KEY_SPEC_SESSION_KEYRING: libc::c_long = -3;
+    /// Make this task a session keyring of its own, so the key has a home
+    /// that is not the one the shell or init gave it.
+    const KEYCTL_JOIN_SESSION_KEYRING: libc::c_long = 1;
+
+    let hex: String = descriptor.iter().map(|b| format!("{b:02x}")).collect();
+    let mut name = format!("fscrypt:{hex}").into_bytes();
+    name.push(0);
+    let mut kind = b"logon\0".to_vec();
+    let joined = unsafe {
+        libc::syscall(
+            libc::SYS_keyctl,
+            KEYCTL_JOIN_SESSION_KEYRING,
+            b"skyward\0".as_ptr() as libc::c_long,
+        )
+    };
+    if joined < 0 {
+        return Err(std::io::Error::last_os_error()).context("make a session keyring");
+    }
+    let added = unsafe {
+        libc::syscall(
+            libc::SYS_add_key,
+            kind.as_mut_ptr() as libc::c_long,
+            name.as_mut_ptr() as libc::c_long,
+            raw.as_ptr() as libc::c_long,
+            raw.len() as libc::c_long,
+            KEY_SPEC_SESSION_KEYRING,
+        )
+    };
+    if added < 0 {
+        return Err(std::io::Error::last_os_error())
+            .with_context(|| format!("let a key named {} into the keyring", String::from_utf8_lossy(&name[..name.len() - 1])));
+    }
+    Ok(())
 }
 
 /// How the phone's own table says the files under a mount point are
@@ -142,17 +215,20 @@ pub fn policy_of(dir: &Path) -> Result<Option<Policy>> {
         // A kernel older than 4.17 has no length-prefixed form of this call:
         // it answers the plain policy of the first kind, whose first four
         // bytes are its version and modes and whose next eight name its key.
+        // The call's number differs between those kernels: 21 on the ones
+        // Android built its own encryption on, 22 on the first of the newer
+        // ones.
         if e.raw_os_error() == Some(libc::ENOTTY) {
-            const GET_POLICY_PLAIN: u32 = 0x400c_6616;
-            let mut plain = [0u8; 12];
-            if unsafe { libc::ioctl(folder.as_raw_fd(), GET_POLICY_PLAIN as libc::Ioctl, plain.as_mut_ptr()) } == 0 {
-                let mut d = [0u8; DESCRIPTOR_BYTES];
-                d.copy_from_slice(&plain[4..4 + DESCRIPTOR_BYTES]);
-                return Ok(Some(Policy { version: plain[0], descriptor: Some(d) }));
-            }
-            let plain_err = std::io::Error::last_os_error();
-            if plain_err.raw_os_error() == Some(libc::ENODATA) {
-                return Ok(None);
+            for plain_no in [0x400c_6615u32, 0x400c_6616u32] {
+                let mut plain = [0u8; 12];
+                if unsafe { libc::ioctl(folder.as_raw_fd(), plain_no as libc::Ioctl, plain.as_mut_ptr()) } == 0 {
+                    let mut d = [0u8; DESCRIPTOR_BYTES];
+                    d.copy_from_slice(&plain[4..4 + DESCRIPTOR_BYTES]);
+                    return Ok(Some(Policy { version: plain[0], descriptor: Some(d) }));
+                }
+                if std::io::Error::last_os_error().raw_os_error() == Some(libc::ENODATA) {
+                    return Ok(None);
+                }
             }
         }
         return Err(e).with_context(|| format!("read how {} is encrypted", dir.display()));
