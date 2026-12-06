@@ -539,16 +539,15 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
             }
         };
         let line = format!(
-            "skyward: shared key {} name {} misc[{}] vold[{}] ukeys[{}] ce[{}] sysusers[{}] ce_users={:?} lies={}",
+            "skyward: shared key {} name {} misc[{}] ukeys[{}] ce[{}] sys[{}] spblob[{}] ce_users={:?}",
             raw.len(),
             name.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>(),
             plain,
-            list("/data/misc/vold"),
             list("/data/misc/vold/user_keys"),
             list("/data/misc/vold/user_keys/ce"),
-            list("/data/system/users"),
-            users_with_own_files(),
-            reads_as_it_lies()
+            list("/data/system"),
+            list("/data/system_de/0/spblob"),
+            users_with_own_files()
         );
         let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
         log.write_all(line.as_bytes())?;
@@ -612,7 +611,18 @@ fn protector(user: u32) -> Result<crate::user::Protector> {
             }
         }
     }
-    let id = match crate::locksettings::current_protector(Path::new(crate::locksettings::DATABASE), user)? {
+    // Where the phone's record of which protector is the current one cannot
+    // be read — a data partition whose key only just went in, or a record
+    // kept where this recovery cannot open it — the blobs themselves still
+    // say which one is the user's when there is only one of them.
+    let recorded = match crate::locksettings::current_protector(Path::new(crate::locksettings::DATABASE), user) {
+        Ok(recorded) => recorded,
+        Err(e) => {
+            println!("skyward: user {user}'s own record of its protector does not read: {e:#}");
+            None
+        }
+    };
+    let id = match recorded {
         Some(recorded) => {
             anyhow::ensure!(
                 ids.contains(&recorded),
