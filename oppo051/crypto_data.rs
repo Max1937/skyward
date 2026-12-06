@@ -274,73 +274,43 @@ pub fn open_without_credential(service: &dyn KeyService) -> Result<Opening> {
         true => None,
         false => Some(open(service)?),
     };
-    // The partition's own key is unwrapped when the phone still has the one
-    // that opens it. A phone whose data was never encrypted, or whose key no
-    // longer opens it, still mounts, and what is on it is then read as it
-    // lies: that is what a recovery is for, and what the phone's own
-    // installer shows of the same partition.
-    // Whether the partition's own key went in. Once it has, the partition
-    // reads as it lies whatever the users' keys do, so that reading says
-    // nothing more about whether a user's files are closed: their keys have
-    // to open, or be asked for.
-    let shared_opened = match open_shared(service) {
-        Ok(_) => true,
-        Err(e) => {
-            if !reads_as_it_lies() {
-                return Err(e).context("open the key the data partition is wrapped in");
-            }
-            println!("skyward: the key that wraps the data partition does not open it, and what is on it reads as it lies: {e:#}");
-            false
-        }
-    };
+    // Nothing is passed over here: a key that does not open, or a lock that
+    // does not read, is said rather than taken for a partition that was
+    // never encrypted. A recovery that reads a phone's data as it lies
+    // without saying so shows the wrong thing to the person holding it.
+    open_shared(service)?;
     let mut closed = Vec::new();
     let mut owner = Note::default();
-    let mut users = match open_users(service) {
-        Ok(users) => users,
-        Err(e) => {
-            if shared_opened || !reads_as_it_lies() {
-                return Err(e).context("open the keys of the users' own files");
-            }
-            println!("skyward: the users' own keys do not open, and their files read as they lie: {e:#}");
-            Vec::new()
-        }
-    };
-    // A phone that keeps no key for the partition as a whole still keeps one
-    // for each user's own files, and those are the ones that have to open.
+    let mut users = open_users(service)?;
     for user in users_with_own_files() {
         if !users.contains(&user) {
             users.push(user);
         }
     }
     users.sort_unstable();
-    for user in users {
-        let protector = match protector(user) {
-            Ok(protector) => protector,
-            Err(e) => {
-                // Only a partition whose own key did not go in reads as it
-                // lies; once it did, a lock that cannot be read is a real
-                // fault, and the user it belongs to is one to ask about.
-                if !shared_opened && reads_as_it_lies() {
-                    println!("skyward: what user {user}'s lock keeps does not read, and their files read as they lie: {e:#}");
-                    continue;
-                }
-                return Err(e);
+    let _ = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let mut said = String::new();
+        for user in &users {
+            match protector(*user) {
+                Ok(p) => said.push_str(&format!("u{}=lock{} ", user, u8::from(p.lock.is_some()))),
+                Err(e) => said.push_str(&format!("u{}=err[{:.70}] ", user, format!("{e:#}"))),
             }
-        };
+        }
+        let line = format!("skyward: opening data: users {users:?} said {said}");
+        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+        log.write_all(line.as_bytes())?;
+        log.write_all(b"\n")
+    })();
+    for user in users {
+        let protector = protector(user)?;
         match protector.lock {
-            None => match open_user_files(service, user, None, None) {
-                Ok(note) => {
-                    if user == OWNER {
-                        owner = note;
-                    }
+            None => {
+                let note = open_user_files(service, user, None, None)?;
+                if user == OWNER {
+                    owner = note;
                 }
-                Err(e) => {
-                    if shared_opened || !reads_as_it_lies() {
-                        return Err(e);
-                    }
-                    println!("skyward: user {user}'s own files read as they lie: {e:#}");
-                }
-            },
+            }
             Some(lock) => closed.push(Closed { user, lock: lock.kind, made_up: made_up(user, &protector.id), why: None }),
         }
     }
