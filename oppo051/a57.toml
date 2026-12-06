@@ -79,30 +79,45 @@ recovery = "4fb32feb0cea3f1b800a0ea014a45d15bab3dce10846914c32353e97b42d3959"
 # /dev/wcnss_ctrl. The phone's own init.qcom.rc starts these two in class
 # core; a recovery carries none of them.
 [[service]]
-path = "/vendor/bin/qrtr-ns"
+path = "/system/bin/qrtr-ns"
 args = ["-f"]
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 user = "vendor_qrtr"
 groups = ["vendor_qrtr"]
 capabilities = ["NET_BIND_SERVICE"]
 
 [[service]]
-path = "/vendor/bin/irsc_util"
+path = "/system/bin/irsc_util"
 args = ["/vendor/etc/sec_config"]
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 user = "root"
 groups = ["root"]
 oneshot = true
 
+# The old prima/wcnss radio: this daemon opens /dev/wcnss_ctrl, boots the
+# pronto processor from the images on the modem partition and downloads the
+# NV calibration data. It has to run before anything asks for wlan0. Its
+# init.target.rc runs it as system in system,wifi,radio, oneshot.
 [[service]]
-path = "/vendor/bin/wcnss_service"
-libraries = ["/system/lib64", "/vendor/lib64"]
+path = "/system/bin/wcnss_service"
+libraries = ["/system/lib64"]
 user = "system"
 groups = ["system", "wifi", "radio"]
 
-[haptics]
-resonance = "/sys/class/leds/vibrator/max_brightness"
-strength = { lightest = 0.5, strongest = 1.0 }
+# The directory the phone's hardware services register with. A recovery
+# carries none of it — it is on the installed system's system partition,
+# which the recovery mounts at /mnt/system — and without it nothing that
+# speaks the older hardware interface can be found at all: every look-up
+# answers that the service is not there.
+[[service]]
+path = "/system/bin/hwservicemanager"
+libraries = ["/system/lib64"]
+user = "root"
+groups = ["root"]
+
+# The directory the vendor partition's own hardware services register
+# with, which is a second one beside the rest of the phone's, and which the
+# two services below register into. A recovery carries none of it either.
 
 [backup]
 efs = ["modemst1", "modemst2", "fsg", "fsc", "persist"]

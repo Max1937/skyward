@@ -173,6 +173,12 @@ fn main() -> Result<()> {
             // until it points here; the recovery binary is each of them.
             let (_, recovery) = paths::RECOVERY.rsplit_once('/').expect("the recovery binary is in a folder");
             for command in paths::COMMANDS {
+                // A base recovery may carry a real tool under a command's
+                // name, such as the zip and image helpers one project ships;
+                // that program is better than a link to this one.
+                if rd.find(command).is_some_and(|e| e.mode & 0o170000 != 0o120000) {
+                    continue;
+                }
                 rd.link(command, recovery)?;
             }
             rd.add(paths::SYSTEM_INIT, 0o755, read(&system_init)?)?;
