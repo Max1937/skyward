@@ -699,11 +699,19 @@ fn blobs(user: u32) -> PathBuf {
 /// files beside the credential service's own. Asking the database for a key
 /// a phone never put there fails with the database not opening at all.
 fn key_blob(user: u32, alias: &str) -> Result<Vec<u8>> {
+    // The older kind of store keeps the key in a folder of files beside the
+    // credential service's own. A phone that has one keeps it there even
+    // when it also carries the newer kind's database, and that database may
+    // be one this recovery cannot open at all.
+    let older = crate::keystore1::key_blob(Path::new(crate::keystore1::DIRECTORY), user, alias);
     let sqlite = Path::new(crate::keystore2::DATABASE);
-    if sqlite.exists() {
-        crate::keystore2::key_blob(sqlite, alias)
-    } else {
-        crate::keystore1::key_blob(Path::new(crate::keystore1::DIRECTORY), user, alias)
+    match older {
+        Ok(blob) => Ok(blob),
+        Err(older) => match sqlite.exists() {
+            true => crate::keystore2::key_blob(sqlite, alias)
+                .with_context(|| format!("the older store did not have it either: {older:#}")),
+            false => Err(older),
+        },
     }
 }
 
