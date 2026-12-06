@@ -34,6 +34,21 @@ pub fn add_key(mount: &Path, raw: &[u8], wrapped: bool) -> Result<[u8; NAME_BYTE
 /// gives it, and give the name the kernel knows it by.
 #[cfg(target_os = "android")]
 pub fn add_key_named(mount: &Path, raw: &[u8], wrapped: bool, naming: Naming) -> Result<[u8; NAME_BYTES]> {
+    add_key_named_from(mount, raw, wrapped, naming, None)
+}
+
+/// The same, told which folder to read the key's name from when the policy
+/// names it by a descriptor this recovery has to find: a user's own files
+/// are wrapped with a key of their own, named by the descriptor their folder
+/// carries, which is not the one the partition's folders carry.
+#[cfg(target_os = "android")]
+pub fn add_key_named_from(
+    mount: &Path,
+    raw: &[u8],
+    wrapped: bool,
+    naming: Naming,
+    from: Option<&Path>,
+) -> Result<[u8; NAME_BYTES]> {
     use std::os::fd::AsRawFd;
     /// The request's fixed part, before the key itself, on a kernel of a
     /// version before the one that added the flags after it.
@@ -66,7 +81,7 @@ pub fn add_key_named(mount: &Path, raw: &[u8], wrapped: bool, naming: Naming) ->
         if e.raw_os_error() == Some(libc::ENOTTY) {
             let descriptor = match naming {
                 Naming::Descriptor(d) => d,
-                Naming::Identifier => find_descriptor(mount)?,
+                Naming::Identifier => find_descriptor(mount, from)?,
             };
             add_key_to_keyring(&descriptor, raw)?;
             // The older kind of policy names its key by those eight bytes
@@ -85,18 +100,32 @@ pub fn add_key_named(mount: &Path, raw: &[u8], wrapped: bool, naming: Naming) ->
 /// The descriptor an already encrypted folder under `mount` carries, which is
 /// the name the kernel looks its key up by on a kernel of the older kind.
 #[cfg(target_os = "android")]
-fn find_descriptor(mount: &Path) -> Result<[u8; DESCRIPTOR_BYTES]> {
-    let mut tried: Vec<String> = vec![mount.display().to_string()];
+fn find_descriptor(mount: &Path, from: Option<&Path>) -> Result<[u8; DESCRIPTOR_BYTES]> {
+    let mut tried: Vec<String> = Vec::new();
+    let mut look = |at: &Path| -> Option<[u8; DESCRIPTOR_BYTES]> {
+        tried.push(at.display().to_string());
+        match policy_of(at) {
+            Ok(Some(policy)) => policy.descriptor,
+            _ => None,
+        }
+    };
+    // The folder whose key this is comes first: a user's own files carry a
+    // descriptor of their own, and the partition's folders another.
+    if let Some(at) = from {
+        if let Some(d) = look(at) {
+            return Ok(d);
+        }
+    }
+    if let Some(d) = look(mount) {
+        return Ok(d);
+    }
     for guess in ["/data/misc", "/data/system", "/data/data", "/data/vendor"] {
         let at = Path::new(guess);
-        if at == mount {
+        if at == mount || Some(at) == from {
             continue;
         }
-        tried.push(guess.to_string());
-        if let Ok(Some(policy)) = policy_of(at) {
-            if let Some(d) = policy.descriptor {
-                return Ok(d);
-            }
+        if let Some(d) = look(at) {
+            return Ok(d);
         }
     }
     bail!("none of {} names a key descriptor", tried.join(", "))

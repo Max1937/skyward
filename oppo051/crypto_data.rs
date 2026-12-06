@@ -27,6 +27,13 @@ use std::path::{Path, PathBuf};
 /// one key for all of them leaves all but the first uninstalled. The newer
 /// kind lets the kernel work the name out and give it back.
 fn install_key(raw: &[u8], wrapped: bool) -> Result<[u8; crate::fscrypt::NAME_BYTES]> {
+    install_key_from(raw, wrapped, None)
+}
+
+/// The same, told which folder to read the key's name from where the phone's
+/// table leaves the naming to a descriptor: a user's own files are named by
+/// the one their own folder carries.
+fn install_key_from(raw: &[u8], wrapped: bool, from: Option<&Path>) -> Result<[u8; crate::fscrypt::NAME_BYTES]> {
     let naming = match naming()? {
         crate::fscrypt::Naming::Descriptor(_) => {
             let bytes = if wrapped { &raw[..raw.len() / 2] } else { raw };
@@ -38,7 +45,7 @@ fn install_key(raw: &[u8], wrapped: bool) -> Result<[u8; crate::fscrypt::NAME_BY
         }
         crate::fscrypt::Naming::Identifier => crate::fscrypt::Naming::Identifier,
     };
-    crate::fscrypt::add_key_named(Path::new(MOUNT), raw, wrapped, naming)
+    crate::fscrypt::add_key_named_from(Path::new(MOUNT), raw, wrapped, naming, from)
 }
 
 /// Where the data partition is mounted, and the name its decrypted form is
@@ -821,7 +828,7 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     // Letting the key in names it the way the phone's own table names it:
     // the phones that encrypt each user's files the older way named a
     // descriptor for it, and the newer ones leave the name to the kernel.
-    install_key(&raw, wrapped)?;
+    install_key_from(&raw, wrapped, Some(&Path::new("/data/user").join(user.to_string())))?;
     if user == OWNER {
         show_owner_storage()?;
     }
