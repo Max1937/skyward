@@ -504,6 +504,12 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
     let wrapped = crate::fscrypt::hardware_wrapped(mode.trim());
     let raw = hardware_key(service, Path::new(SHARED_KEY), wrapped)?;
     let name = install_key(&raw, wrapped)?;
+    // Folders that carry a descriptor of their own are wrapped with the same
+    // key under another name: the credential store is one, and the database
+    // holding the key to the user's own files cannot be read without it.
+    for also in ["/data/misc/keystore", "/data/system", "/data/system_de", "/data/vendor"] {
+        let _ = install_key_from(&raw, wrapped, Some(Path::new(also)));
+    }
     // The older kind of policy names a key by an eight-byte descriptor and
     // the newer by a sixteen-byte identifier. The phone writes down whichever
     // of the two it used, at that length; the kernel's answer begins with the
@@ -699,19 +705,15 @@ fn blobs(user: u32) -> PathBuf {
 /// files beside the credential service's own. Asking the database for a key
 /// a phone never put there fails with the database not opening at all.
 fn key_blob(user: u32, alias: &str) -> Result<Vec<u8>> {
-    // The older kind of store keeps the key in a folder of files beside the
-    // credential service's own. A phone that has one keeps it there even
-    // when it also carries the newer kind's database, and that database may
-    // be one this recovery cannot open at all.
-    let older = crate::keystore1::key_blob(Path::new(crate::keystore1::DIRECTORY), user, alias);
+    // The newer kind of store keeps it in a database, and the older kind in
+    // a folder of files. This phone keeps the key to a user's own files in
+    // the database, which is the file that has to be readable for any of it
+    // to open; the folder is only asked where there is no database at all.
     let sqlite = Path::new(crate::keystore2::DATABASE);
-    match older {
-        Ok(blob) => Ok(blob),
-        Err(older) => match sqlite.exists() {
-            true => crate::keystore2::key_blob(sqlite, alias)
-                .with_context(|| format!("the older store did not have it either: {older:#}")),
-            false => Err(older),
-        },
+    if sqlite.exists() {
+        crate::keystore2::key_blob(sqlite, alias)
+    } else {
+        crate::keystore1::key_blob(Path::new(crate::keystore1::DIRECTORY), user, alias)
     }
 }
 
