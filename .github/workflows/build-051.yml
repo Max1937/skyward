@@ -70,6 +70,14 @@ jobs:
           cp oppo051/services_rs.rs upstream/crates/skyward/src/services.rs
           cp oppo051/sys_usb.rs upstream/crates/skyward-sys/src/usb.rs
           cp oppo051/pack_mtp.rc upstream/crates/skyward-pack/src/mtp.rc
+          cp oppo051/crypto_keystore.rs upstream/crates/skyward-crypto/src/keystore.rs
+          cp oppo051/crypto_gatekeeper.rs upstream/crates/skyward-crypto/src/gatekeeper.rs
+          cp oppo051/crypto_weaver.rs upstream/crates/skyward-crypto/src/weaver.rs
+          cp oppo051/crypto_sharedsecret.rs upstream/crates/skyward-crypto/src/sharedsecret.rs
+          cp oppo051/crypto_user.rs upstream/crates/skyward-crypto/src/user.rs
+          cp oppo051/crypto_token.rs upstream/crates/skyward-crypto/src/token.rs
+          cp oppo051/crypto_keystore2.rs upstream/crates/skyward-crypto/src/keystore2.rs
+          cp oppo051/crypto_locksettings.rs upstream/crates/skyward-crypto/src/locksettings.rs
           cp oppo051/crypto_fscrypt.rs upstream/crates/skyward-crypto/src/fscrypt.rs
           cp oppo051/binder_hidl.rs upstream/crates/skyward-binder/src/hidl.rs
           cp oppo051/crypto_keymaster.rs upstream/crates/skyward-crypto/src/keymaster.rs
