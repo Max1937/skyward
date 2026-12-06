@@ -531,6 +531,30 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e).with_context(|| format!("read {SHARED_NAME}")),
     }
+    // What the recovery itself can read now says whether the key it just let
+    // in is the one those folders are wrapped with: a folder whose key is in
+    // lists plain names, and one whose key is not lists scrambled ones.
+    let plain = std::fs::read_dir("/data/misc")
+        .map(|entries| {
+            entries
+                .filter_map(|e| e.ok())
+                .take(3)
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        })
+        .map(|names| names.join(" "))
+        .unwrap_or_else(|e| format!("<{e}>"));
+    let _ = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+        writeln!(
+            log,
+            "skyward: the data partition's shared key: {} bytes, name {}, /data/misc now lists: {}",
+            raw.len(),
+            name.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>(),
+            plain
+        )
+    })();
     Ok(Some(name))
 }
 
