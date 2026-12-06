@@ -657,6 +657,15 @@ fn protector(user: u32) -> Result<crate::user::Protector> {
             ),
         },
     };
+    let _ = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let blob = dir.join(format!("{id}.spblob"));
+        let size = std::fs::metadata(&blob).map(|m| m.len()).unwrap_or(0);
+        let line = format!("skyward: user {user} blob {} size {size}", blob.display());
+        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+        log.write_all(line.as_bytes())?;
+        log.write_all(b"\n")
+    })();
     // A user who has set a screen lock has what the phone recorded about
     // it beside the blob; a user who has set none has nothing there.
     let recorded = dir.join(format!("{id}.pwd"));
@@ -695,9 +704,19 @@ const TYPED_SLOT: u32 = 100_000;
 const BLOBS: &str = "spblob";
 const SECRET_HANDLE: &str = "0000000000000000.handle";
 
-/// Where a user's blobs are.
+/// Where a user's blobs are. A phone that keeps them beside the plain system
+/// folder has none under the device-encrypted one, and a blob read from the
+/// wrong folder is one that does not open.
 fn blobs(user: u32) -> PathBuf {
-    Path::new(PROTECTORS).join(user.to_string()).join(BLOBS)
+    let beside_de = Path::new(PROTECTORS).join(user.to_string()).join(BLOBS);
+    if beside_de.is_dir() {
+        return beside_de;
+    }
+    let beside_system = Path::new("/data/system").join(user.to_string()).join(BLOBS);
+    if beside_system.is_dir() {
+        return beside_system;
+    }
+    beside_de
 }
 
 /// The key the phone keeps for `user`'s blob, under `alias`: the newer
