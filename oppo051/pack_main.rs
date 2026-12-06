@@ -149,10 +149,21 @@ fn main() -> Result<()> {
                 img.kernel = built;
             }
             let mut rd = Ramdisk::decode(&img.ramdisk)?;
-            // A stock recovery ramdisk has no third-party tree; refuse to build
-            // on top of another custom recovery.
-            if let Some(e) = rd.entries.iter().find(|e| e.name == "FFiles" || e.name.starts_with("twres")) {
-                anyhow::bail!("{} holds {}, which is not a stock recovery", stock.display(), e.name);
+            // A recovery of another project may be the base: its init, its
+            // service scripts and the libraries its hardware services load
+            // are the ones that work with this phone's key service. The
+            // pages that project drew are of no use once its own program is
+            // replaced, so its tree goes, which also leaves room for the
+            // recovery that replaces it.
+            let drawn: Vec<String> = rd
+                .entries
+                .iter()
+                .filter(|e| e.name == "FFiles" || e.name.starts_with("twres"))
+                .map(|e| e.name.clone())
+                .collect();
+            if !drawn.is_empty() {
+                rd.entries.retain(|e| !(e.name == "FFiles" || e.name.starts_with("twres")));
+                println!("dropped {} entries of the base recovery's own tree", drawn.len());
             }
             let read = |p: &PathBuf| std::fs::read(p).with_context(|| format!("read {}", p.display()));
             skyward_config::DeviceConfig::load(&config)?;

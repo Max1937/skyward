@@ -57,7 +57,7 @@ writes = [{ path = "/sys/module/wlan/parameters/con_mode", value = "0" }]
 firmware = []  # carried in the image at /etc/firmware/wlan/prima/
 interface = "wlan0"
 supplicant = "/system/bin/wpa_supplicant"
-libraries = ["/system/lib64", "/vendor/lib64"]
+libraries = ["/system/lib64"]
 driver = "nl80211"
 service = "android.hardware.wifi.supplicant.ISupplicant/default"
 probe = "http://connect.rom.miui.com/generate_204"
@@ -79,7 +79,7 @@ recovery = "4fb32feb0cea3f1b800a0ea014a45d15bab3dce10846914c32353e97b42d3959"
 # /dev/wcnss_ctrl. The phone's own init.qcom.rc starts these two in class
 # core; a recovery carries none of them.
 [[service]]
-path = "/system/bin/qrtr-ns"
+path = "/vendor/bin/qrtr-ns"
 args = ["-f"]
 libraries = ["/system/lib64", "/vendor/lib64"]
 user = "vendor_qrtr"
@@ -87,87 +87,23 @@ groups = ["vendor_qrtr"]
 capabilities = ["NET_BIND_SERVICE"]
 
 [[service]]
-path = "/system/bin/irsc_util"
+path = "/vendor/bin/irsc_util"
 args = ["/vendor/etc/sec_config"]
 libraries = ["/system/lib64", "/vendor/lib64"]
 user = "root"
 groups = ["root"]
 oneshot = true
 
-# The old prima/wcnss radio: this daemon opens /dev/wcnss_ctrl, boots the
-# pronto processor from the images on the modem partition and downloads the
-# NV calibration data. It has to run before anything asks for wlan0. Its
-# init.target.rc runs it as system in system,wifi,radio, oneshot.
 [[service]]
-path = "/system/bin/wcnss_service"
+path = "/vendor/bin/wcnss_service"
 libraries = ["/system/lib64", "/vendor/lib64"]
 user = "system"
 groups = ["system", "wifi", "radio"]
 
-# The directory the phone's hardware services register with. A recovery
-# carries none of it — it is on the installed system's system partition,
-# which the recovery mounts at /mnt/system — and without it nothing that
-# speaks the older hardware interface can be found at all: every look-up
-# answers that the service is not there.
-# The directory the vendor partition's own hardware services register
-# with, which is a second one beside the rest of the phone's, and which the
-# two services below register into. A recovery carries none of it either.
-[[service]]
-path = "/system/bin/hwservicemanager"
-libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib", "/sbin"]
-ready_property = "hwservicemanager.ready"
-user = "root"
-groups = ["root"]
-
-[[service]]
-path = "/system/bin/vndservicemanager"
-args = ["/dev/vndbinder"]
-libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib", "/sbin"]
-user = "root"
-groups = ["root", "readproc"]
-
-[[service]]
-path = "/system/bin/qseecomd"
-libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib", "/sbin"]
-oneshot = true
-ready_property = "vendor.sys.listeners.registered"
-user = "root"
-groups = ["root"]
-
-[[service]]
-path = "/system/bin/keystore2"
-args = ["/tmp/misc/keystore"]
-libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib", "/sbin"]
-user = "root"
-groups = ["keystore", "readproc", "log"]
-
-[[service]]
-path = "/system/bin/android.hardware.keymaster@3.0-service"
-libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib", "/sbin"]
-oneshot = true
-user = "root"
-groups = ["root"]
-
-[[service]]
-path = "/system/bin/android.hardware.gatekeeper@1.0-service"
-libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib", "/sbin"]
-user = "root"
-groups = ["root"]
-
-# The vibration motor. The A57's Qualcomm haptics driver is a timed output
-# under /sys/class/leds/vibrator, not a force-feedback input device: it is
-# driven by writing duration, brightness and activate. haptics.rs finds that
-# switch when no input device offers periodic force feedback and drives it
-# directly. Without this section the UI never opens the motor at all, so no
-# touch or key press ever vibrates. `resonance` is only read on phones whose
-# motor plays samples; the A57's timed output never opens it, but a config
-# still has to name an absolute file, so point it at the motor's own sysfs.
 [haptics]
 resonance = "/sys/class/leds/vibrator/max_brightness"
 strength = { lightest = 0.5, strongest = 1.0 }
 
-# The partitions a backup of the baseband and EFS takes. The sensors'
-# calibration is in persist.
 [backup]
 efs = ["modemst1", "modemst2", "fsg", "fsc", "persist"]
 
