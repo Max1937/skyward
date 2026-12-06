@@ -546,11 +546,28 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
         .unwrap_or_else(|e| format!("<{e}>"));
     let _ = (|| -> std::io::Result<()> {
         use std::io::Write;
+        let list = |p: &str| -> String {
+            match std::fs::read_dir(p) {
+                Ok(entries) => entries
+                    .flatten()
+                    .take(6)
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect::<Vec<_>>()
+                    .join(","),
+                Err(e) => format!("<{e}>"),
+            }
+        };
         let line = format!(
-            "skyward: shared key {} bytes name {} misc {}",
+            "skyward: shared key {} name {} misc[{}] vold[{}] ukeys[{}] ce[{}] sysusers[{}] ce_users={:?} lies={}",
             raw.len(),
             name.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>(),
-            plain
+            plain,
+            list("/data/misc/vold"),
+            list("/data/misc/vold/user_keys"),
+            list("/data/misc/vold/user_keys/ce"),
+            list("/data/system/users"),
+            users_with_own_files(),
+            reads_as_it_lies()
         );
         let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
         log.write_all(line.as_bytes())?;
