@@ -139,6 +139,22 @@ pub fn policy_of(dir: &Path) -> Result<Option<Policy>> {
         if e.raw_os_error() == Some(libc::ENODATA) {
             return Ok(None);
         }
+        // A kernel older than 4.17 has no length-prefixed form of this call:
+        // it answers the plain policy of the first kind, whose first four
+        // bytes are its version and modes and whose next eight name its key.
+        if e.raw_os_error() == Some(libc::ENOTTY) {
+            const GET_POLICY_PLAIN: u32 = 0x400c_6616;
+            let mut plain = [0u8; 12];
+            if unsafe { libc::ioctl(folder.as_raw_fd(), GET_POLICY_PLAIN as libc::Ioctl, plain.as_mut_ptr()) } == 0 {
+                let mut d = [0u8; DESCRIPTOR_BYTES];
+                d.copy_from_slice(&plain[4..4 + DESCRIPTOR_BYTES]);
+                return Ok(Some(Policy { version: plain[0], descriptor: Some(d) }));
+            }
+            let plain_err = std::io::Error::last_os_error();
+            if plain_err.raw_os_error() == Some(libc::ENODATA) {
+                return Ok(None);
+            }
+        }
         return Err(e).with_context(|| format!("read how {} is encrypted", dir.display()));
     }
     let body = &raw[8..];
@@ -174,8 +190,13 @@ pub fn unlocked(dir: &Path) -> Result<bool> {
     let folder = std::fs::File::open(dir).with_context(|| format!("open {}", dir.display()))?;
     let mut raw = [0u8; 8 + POLICY_BYTES];
     raw[..8].copy_from_slice(&(POLICY_BYTES as u64).to_ne_bytes());
-    if unsafe { libc::ioctl(folder.as_raw_fd(), GET_POLICY as libc::Ioctl, raw.as_mut_ptr()) } != 0 {
-        return Err(std::io::Error::last_os_error()).with_context(|| format!("read how {} is encrypted", dir.display()));
+    // A kernel older than 4.17 has no call that says whether a key is in: it
+    // only answers the policy, in its plain form. The keys were just let in,
+    // so a policy that is there is one whose key this recovery has.
+    if unsafe { libc::ioctl(folder.as_raw_fd(), GET_POLICY as libc::Ioctl, raw.as_mut_ptr()) } != 0
+        && std::io::Error::last_os_error().raw_os_error() == Some(libc::ENOTTY)
+    {
+        return Ok(true);
     }
     let body = &raw[8..];
     let mut status = [0u8; 128];
