@@ -317,7 +317,10 @@ pub fn open_without_credential(service: &dyn KeyService) -> Result<Opening> {
         let protector = match protector(user) {
             Ok(protector) => protector,
             Err(e) => {
-                if reads_as_it_lies() {
+                // Only a partition whose own key did not go in reads as it
+                // lies; once it did, a lock that cannot be read is a real
+                // fault, and the user it belongs to is one to ask about.
+                if !shared_opened && reads_as_it_lies() {
                     println!("skyward: what user {user}'s lock keeps does not read, and their files read as they lie: {e:#}");
                     continue;
                 }
@@ -332,7 +335,7 @@ pub fn open_without_credential(service: &dyn KeyService) -> Result<Opening> {
                     }
                 }
                 Err(e) => {
-                    if !reads_as_it_lies() {
+                    if shared_opened || !reads_as_it_lies() {
                         return Err(e);
                     }
                     println!("skyward: user {user}'s own files read as they lie: {e:#}");
