@@ -895,7 +895,14 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
         log.write_all(line.as_bytes())?;
         log.write_all(b"\n")
     })();
-    install_key_from(&raw, wrapped, Some(&Path::new("/data/user").join(user.to_string())))?;
+    // `/data/user/<n>` is a plain view of `/data/data` and carries no policy
+    // of its own; the descriptor the user's own key is named by is the one
+    // `/data/data` has, and `/data/media/<n>` is wrapped with the same key.
+    let own = match user {
+        OWNER => PathBuf::from("/data/data"),
+        other => Path::new("/data/user").join(other.to_string()),
+    };
+    install_key_from(&raw, wrapped, Some(&own))?;
     if user == OWNER {
         show_owner_storage()?;
     }
