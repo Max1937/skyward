@@ -551,6 +551,7 @@ failed = "Nie udało się zapisać zrzutu ekranu: {why}"
 not_kept = "Zachowane zrzuty ekranu nie trafiły do galerii: {why}"
 
 [confirm]
+slide_cancel = "Przesuń, aby anulować"
 unlock = "Przesuń, aby odblokować"
 install = "Przesuń, aby zainstalować"
 repair = "Przesuń, aby naprawić"

@@ -541,6 +541,7 @@ failed = "Ekran görüntüsü kaydedilemedi: {why}"
 not_kept = "Saklanan ekran görüntüleri galeriye eklenemedi: {why}"
 
 [confirm]
+slide_cancel = "İptal için kaydır"
 unlock = "Kilidi açmak için kaydırın"
 install = "Yüklemek için kaydırın"
 repair = "Onarmak için kaydırın"

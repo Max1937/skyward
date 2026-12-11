@@ -546,6 +546,7 @@ failed = "Falha ao salvar a captura de tela: {why}"
 not_kept = "As capturas de tela guardadas não foram para a galeria: {why}"
 
 [confirm]
+slide_cancel = "Deslize para cancelar"
 unlock = "Deslize para desbloquear"
 install = "Deslize para instalar"
 repair = "Deslize para reparar"

@@ -536,6 +536,7 @@ failed = "Tidak dapat menyimpan screenshot: {why}"
 not_kept = "Screenshot yang disimpan sementara tidak dapat masuk ke galeri: {why}"
 
 [confirm]
+slide_cancel = "Geser untuk membatalkan"
 unlock = "Geser untuk membuka"
 install = "Geser untuk instal"
 repair = "Geser untuk perbaiki"

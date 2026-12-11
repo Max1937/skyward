@@ -620,6 +620,7 @@ not_kept = "Kept screenshots couldn't go to the gallery: {why}"
 
 # The swipe-to-confirm controls.
 [confirm]
+slide_cancel = "Slide to cancel"
 unlock = "Slide to unlock"
 install = "Slide to install"
 repair = "Slide to repair"

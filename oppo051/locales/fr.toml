@@ -546,6 +546,7 @@ failed = "Impossible d’enregistrer la capture\u00A0: {why}"
 not_kept = "Les captures conservées n’ont pas pu aller dans la galerie\u00A0: {why}"
 
 [confirm]
+slide_cancel = "Glissez pour annuler"
 unlock = "Glisser pour déverrouiller"
 install = "Glisser pour installer"
 repair = "Glisser pour réparer"

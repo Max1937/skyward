@@ -541,6 +541,7 @@ failed = "Không lưu được ảnh chụp màn hình: {why}"
 not_kept = "Không đưa được ảnh chụp màn hình đã giữ vào thư viện: {why}"
 
 [confirm]
+slide_cancel = "Trượt để hủy"
 unlock = "Trượt để mở khóa"
 install = "Trượt để cài"
 repair = "Trượt để sửa"

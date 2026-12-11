@@ -708,9 +708,13 @@ impl App {
     pub(super) fn confirmed(&mut self, which: Confirm, now: u64) -> Vec<Effect> {
         let (l, mut fx) = (self.state.lang, Vec::new());
         match which {
-            // Ending the wait for a package sent over the cable is the
-            // same as going back from it.
-            Confirm::SideloadCancel => return self.back(now),
+            // Ending the wait for a package sent over the cable leaves
+            // nothing behind: the next one starts clean rather than
+            // finding this one unfinished.
+            Confirm::SideloadCancel => {
+                self.state.install = Install::Idle;
+                return self.back(now);
+            }
             Confirm::Reboot => fx.push(Effect::Reboot(TARGETS[self.state.reboot])),
             Confirm::Wipe => {
                 let chosen: Vec<Wipe> = WIPES.iter().zip(self.state.wipe).filter(|(_, on)| *on).map(|(&w, _)| w).collect();

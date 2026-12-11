@@ -536,6 +536,7 @@ failed = "截圖儲存失敗：{why}"
 not_kept = "暫存的截圖未能存入相簿：{why}"
 
 [confirm]
+slide_cancel = "滑動取消"
 unlock = "滑動解鎖"
 install = "滑動以安裝"
 repair = "滑動以修復"

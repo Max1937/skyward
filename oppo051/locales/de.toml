@@ -541,6 +541,7 @@ failed = "Screenshot konnte nicht gespeichert werden: {why}"
 not_kept = "Aufbewahrte Screenshots kamen nicht in die Galerie: {why}"
 
 [confirm]
+slide_cancel = "Zum Abbrechen ziehen"
 unlock = "Zum Entsperren wischen"
 install = "Zum Installieren schieben"
 repair = "Zum Reparieren schieben"

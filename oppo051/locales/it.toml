@@ -546,6 +546,7 @@ failed = "Impossibile salvare lo screenshot: {why}"
 not_kept = "Impossibile spostare nella galleria gli screenshot conservati: {why}"
 
 [confirm]
+slide_cancel = "Scorri per annullare"
 unlock = "Scorri per sbloccare"
 install = "Scorri per installare"
 repair = "Scorri per riparare"

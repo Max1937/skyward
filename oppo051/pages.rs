@@ -122,7 +122,7 @@ pub fn confirm_label(which: Confirm, s: &State) -> (&'static str, bool) {
             FsAction::Remake(_) => (confirm::CHANGE, true),
         },
         Confirm::Reboot => (confirm::REBOOT, false),
-        Confirm::SideloadCancel => (texts::installing::CANCEL_ENDS_SIDELOAD, false),
+        Confirm::SideloadCancel => (confirm::SLIDE_CANCEL, false),
         Confirm::Wipe => (confirm::WIPE, true),
         Confirm::Flash => (confirm::FLASH, true),
         Confirm::Backup => (confirm::BACK_UP, false),
