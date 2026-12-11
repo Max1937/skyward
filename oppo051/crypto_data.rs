@@ -248,6 +248,14 @@ pub fn show_sd_card() {
         return;
     }
     let _ = std::fs::create_dir_all(at);
+    // The node the card is read through is made by the program that reads
+    // the kernel's reports of devices, which runs after this does: wait for
+    // it rather than find nothing and give up.
+    let mut waited = 0u32;
+    while waited < 40 && !["/dev/block/mmcblk1p1", "/dev/block/mmcblk1"].iter().any(|d| Path::new(d).exists()) {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        waited += 1;
+    }
     for device in ["/dev/block/mmcblk1p1", "/dev/block/mmcblk1"] {
         if !Path::new(device).exists() {
             continue;
