@@ -507,7 +507,9 @@ fn open_shared(service: &dyn KeyService) -> Result<Option<[u8; crate::fscrypt::N
     // Folders that carry a descriptor of their own are wrapped with the same
     // key under another name: the credential store is one, and the database
     // holding the key to the user's own files cannot be read without it.
-    for also in ["/data/misc/keystore", "/data/system", "/data/system_de", "/data/vendor"] {
+    // The credential store and the system's folders are read as they lie:
+    // naming them after this key is what made them unreadable.
+    for also in ["/data/vendor"] {
         let _ = install_key_from(&raw, wrapped, Some(Path::new(also)));
     }
     // The older kind of policy names a key by an eight-byte descriptor and
@@ -716,11 +718,13 @@ fn install_under_each_name(raw: &[u8], wrapped: bool, user: u32) -> Result<()> {
 
     let mut names: Vec<[u8; crate::fscrypt::DESCRIPTOR_BYTES]> = Vec::new();
     let mut looked = 0usize;
+    // Only the user's own folders: the system's are wrapped with the
+    // partition's key, and naming them with the user's makes the kernel try
+    // a key that is not theirs.
     let roots = [
         format!("/data/media/{user}"),
         "/data/data".to_string(),
-        "/data/system".to_string(),
-        "/data/misc".to_string(),
+        format!("/data/user/{user}"),
     ];
     for root in &roots {
         walk_names(Path::new(root), DEPTH, &mut looked, MOST, &mut names);
