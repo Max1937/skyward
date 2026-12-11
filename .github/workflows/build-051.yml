@@ -131,7 +131,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          # The lock file is rewritten on every build here, so hashing it
+          # would make a key that never matches; each run saves under its own
+          # key and restores from the most recent one.
+          key: ${{ runner.os }}-cargo-${{ github.run_id }}
           restore-keys: |
             ${{ runner.os }}-cargo-
       - name: Build the recovery service for the phone
