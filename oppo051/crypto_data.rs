@@ -233,10 +233,15 @@ fn naming_of(entry: &Entry) -> Result<crate::fscrypt::Naming> {
 /// Show the owner's shared storage at /sdcard; shown already, it stays.
 fn show_owner_storage() -> Result<()> {
     let at = Path::new(SDCARD);
+    let want = Path::new(SHARED_STORAGE).join(OWNER.to_string());
+    // /sdcard may already hold the whole data partition, as the older
+    // recoveries mount it: what is in it then is the partition's own
+    // folders, not the owner's, and nothing written to it is the owner's
+    // either. Take that mount away and show the owner's storage instead.
     if mount::is_mount_point(at)? {
-        return Ok(());
+        mount::umount(at)?;
     }
-    mount::bind(&Path::new(SHARED_STORAGE).join(OWNER.to_string()), at)
+    mount::bind(&want, at)
 }
 
 /// Show the card in the phone's own slot, if it has one: it is not the
