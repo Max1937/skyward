@@ -2857,13 +2857,14 @@ impl Pages<'_> {
             }
         }
         // The port goes back to what it rests as, which a cancelled
-        // sideload has kept it from: the functions it bound are bound
-        // again, as they are on the way up, because writing the config
-        // alone leaves the port holding nothing and adb gone with it.
+        // sideload has kept it from. Binding alone leaves it offering adb
+        // without file transfer beside it, so the config is asked for
+        // outright: the port is not at rest, so the ask is a change init
+        // acts on.
         self.sideloading = false;
         if self.transfer.is_some() && !self.fastboot {
             skyward_sys::usb::set_mtp(true);
-            if let Err(e) = skyward_sys::usb::bind_file_transfer(true, USB_TIMEOUT) {
+            if let Err(e) = skyward_sys::usb::switch("mtp,adb", USB_TIMEOUT) {
                 skyward_sys::kmsg(&format!("the port did not go back to rest: {e:#}"))?;
             }
         }
