@@ -600,7 +600,26 @@ fn open_users(service: &dyn KeyService) -> Result<Vec<u32>> {
     for user in &users {
         let dir = Path::new(USER_KEYS).join("de").join(user.to_string());
         let raw = hardware_key(service, &dir, wrapped)?;
-        install_key(&raw, wrapped)?;
+        // The device's own storage is wrapped with this one key under as
+        // many names as it has folders; letting it in under only one leaves
+        // the rest unreadable, and the credential store is among the rest.
+        let mut names: Vec<[u8; crate::fscrypt::DESCRIPTOR_BYTES]> = Vec::new();
+        let mut looked = 0usize;
+        for root in ["/data/misc", "/data/system", "/data/vendor", "/data/property"] {
+            walk_names(Path::new(root), 5, &mut looked, 4000, &mut names);
+        }
+        if names.is_empty() {
+            install_key(&raw, wrapped)?;
+        }
+        for name in &names {
+            let _ = crate::fscrypt::add_key_named_from(
+                Path::new(MOUNT),
+                &raw,
+                wrapped,
+                crate::fscrypt::Naming::Descriptor(*name),
+                None,
+            );
+        }
     }
     Ok(users)
 }
