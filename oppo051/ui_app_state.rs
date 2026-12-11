@@ -320,6 +320,7 @@ impl State {
         match place {
             Place::Storage => self.data.storage_open(),
             Place::UsbDrive => self.usb_drive == Some(UsbDrive::Shown),
+            Place::SdCard => std::fs::read_dir(crate::app::manager::SD_CARD).is_ok(),
         }
     }
 

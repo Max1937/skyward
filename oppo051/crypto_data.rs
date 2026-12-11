@@ -51,6 +51,9 @@ fn install_key_from(raw: &[u8], wrapped: bool, from: Option<&Path>) -> Result<[u
 /// Where the data partition is mounted, and the name its decrypted form is
 /// given among the device-mapper's devices.
 pub const MOUNT: &str = "/data";
+
+/// Where the card in the phone's own slot is shown, if it has one.
+pub const SD_CARD: &str = "/mnt/sdcard";
 pub const MAPPED: &str = "userdata";
 
 /// Where the phone keeps the files its users share between apps, a folder
@@ -234,6 +237,28 @@ fn show_owner_storage() -> Result<()> {
         return Ok(());
     }
     mount::bind(&Path::new(SHARED_STORAGE).join(OWNER.to_string()), at)
+}
+
+/// Show the card in the phone's own slot, if it has one: it is not the
+/// phone's own storage, so nothing depends on there being one, and a card
+/// that will not mount is left alone rather than reported.
+pub fn show_sd_card() {
+    let at = Path::new(SD_CARD);
+    if mount::is_mount_point(at).unwrap_or(false) {
+        return;
+    }
+    let _ = std::fs::create_dir_all(at);
+    for device in ["/dev/block/mmcblk1p1", "/dev/block/mmcblk1"] {
+        if !Path::new(device).exists() {
+            continue;
+        }
+        for (filesystem, options) in [("vfat", "ro,utf8"), ("exfat", "ro"), ("ext4", "ro"), ("f2fs", "ro")] {
+            let given = [options.to_string()];
+            if mount::mount(Path::new(device), at, filesystem, &given).is_ok() {
+                return;
+            }
+        }
+    }
 }
 
 /// Close what opening the partition opened, where the recovery opened it:
@@ -1080,6 +1105,7 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     })();
     if user == OWNER {
         show_owner_storage()?;
+    show_sd_card();
     }
     secret_note(user, &synthetic_password)
 }

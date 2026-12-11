@@ -6,6 +6,9 @@ use super::*;
 /// Where the USB drive plugged in is shown.
 pub const USB_DRIVE: &str = "/mnt/usb";
 
+/// Where the card in the phone's own slot is shown.
+pub const SD_CARD: &str = "/mnt/sdcard";
+
 /// What a USB drive plugged in that cannot be read is said to be, and what
 /// is asked for while none is plugged in.
 pub const USB_DRIVE_UNREADABLE: Text = texts::usb_drive::UNREADABLE;
@@ -20,6 +23,9 @@ pub enum Place {
     /// A USB drive plugged into the port, which the runtime shows read
     /// only.
     UsbDrive,
+    /// The card in the phone's own slot, which the runtime shows read only
+    /// as well.
+    SdCard,
 }
 
 /// The USB drive plugged in, as the runtime found it.
