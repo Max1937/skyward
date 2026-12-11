@@ -302,6 +302,9 @@ pub struct Opening {
 /// sign in, and open the own files of every user who set no screen lock
 /// and, behind the owner's, of those whose credential the phone made up.
 pub fn open_without_credential(service: &dyn KeyService) -> Result<Opening> {
+    // The card in the phone's own slot is shown whatever the state of
+    // the data partition: it is not the phone's own storage.
+    show_sd_card();
     let mounted = match mount::is_mount_point(Path::new(MOUNT))? {
         true => None,
         false => Some(open(service)?),
@@ -1105,7 +1108,6 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     })();
     if user == OWNER {
         show_owner_storage()?;
-    show_sd_card();
     }
     secret_note(user, &synthetic_password)
 }

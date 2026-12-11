@@ -225,6 +225,11 @@ enum Cmd {
 }
 
 fn main() -> Result<()> {
+    // The card in the phone's own slot is shown first, and on its own: it is
+    // not the phone's own storage, so it does not wait on the data partition
+    // opening, nor on anything about it.
+    #[cfg(target_os = "android")]
+    skyward_crypto::data::show_sd_card();
     // init starts the recovery service by path with no arguments.
     let started_as = std::env::args_os().next().unwrap_or_default();
     let name = Path::new(&started_as).file_name().unwrap_or_default();
