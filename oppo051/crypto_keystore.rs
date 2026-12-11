@@ -287,3 +287,12 @@ mod tests {
         dir
     }
 }
+
+/// Ask the credential service for the key a locked user's blob was unwrapped
+/// with. The key lives in the secure world, so the unwrapping happens there
+/// and this program only carries the answer.
+#[cfg(target_os = "android")]
+pub fn unwrap(alias: &str, user: u32) -> anyhow::Result<Vec<u8>> {
+    let binder = skyward_binder::driver::Binder::open()?;
+    skyward_binder::keystore::get(&binder, alias, 100_000 + user as i32)
+}

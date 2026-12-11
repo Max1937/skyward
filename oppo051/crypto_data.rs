@@ -957,7 +957,18 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     }
     let synthetic_password = match found {
         Some((_, _, synthetic)) => synthetic,
-        None => match crate::user::content(&protector.blob)
+        None => match crate::keystore::unwrap(&protector.key_alias(), user) {
+            Ok(synthetic) => {
+                let _ = (|| -> std::io::Result<()> {
+                    use std::io::Write;
+                    let line = format!("skyward: user {user}'s blob came apart in the secure world");
+                    let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+                    log.write_all(line.as_bytes())?;
+                    log.write_all(b"\n")
+                })();
+                synthetic
+            }
+            Err(_) => match crate::user::content(&protector.blob)
             .and_then(|content| crate::user::open_inner(&secret, content))
         {
         Ok(synthetic) => synthetic,
@@ -975,6 +986,7 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
                 .with_context(|| format!("open what the secure world holds the user's blob closed with, after the shorter way did not: {direct:#}"))?;
             crate::user::open_inner(&secret, &inner)?
         }
+        },
         },
     };
     let file_secret = crate::user::file_secret(&synthetic_password);
