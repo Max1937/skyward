@@ -122,6 +122,18 @@ jobs:
           name: source051
           path: .
       - uses: ./.github/actions/setup
+      # The registry and the built dependencies do not change between runs;
+      # keeping them turns a five minute build into a short one.
+      - name: Cache the crates and what they build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
       - name: Build the recovery service for the phone
         run: cargo ndk -t arm64-v8a --platform 30 build --release -p skyward
       - name: Build the second system's first program, static

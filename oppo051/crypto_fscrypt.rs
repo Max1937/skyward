@@ -189,7 +189,7 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
     // USB. The user keyring is the one every program running as this user
     // looks in, so the key goes there too.
     for also in [KEY_SPEC_USER_KEYRING, KEY_SPEC_USER_SESSION_KEYRING] {
-        unsafe {
+        let put = unsafe {
             libc::syscall(
                 libc::SYS_add_key,
                 kind.as_mut_ptr() as libc::c_long,
@@ -197,7 +197,11 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
                 payload.as_ptr() as libc::c_long,
                 payload.len() as libc::c_long,
                 also,
-            );
+            )
+        };
+        if put < 0 {
+            let e = std::io::Error::last_os_error();
+            println!("skyward: the key {} did not go into keyring {also}: {e}", String::from_utf8_lossy(&name[..name.len() - 1]));
         }
     }
     Ok(())
