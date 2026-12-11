@@ -903,6 +903,18 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
         other => Path::new("/data/user").join(other.to_string()),
     };
     install_key_from(&raw, wrapped, Some(&own))?;
+    // The same key, under the other names the user's folders carry: the
+    // shared storage and the Android folder inside it each name it their own
+    // way, and a folder whose name is not let in reads as scrambled names.
+    for also in [
+        format!("/data/media/{user}"),
+        format!("/data/media/{user}/Android"),
+        format!("/data/media/{user}/Android/data"),
+        format!("/data/media/{user}/Android/obb"),
+        format!("/data/media/{user}/Android/media"),
+    ] {
+        let _ = install_key_from(&raw, wrapped, Some(Path::new(&also)));
+    }
     let _ = (|| -> std::io::Result<()> {
         use std::io::Write;
         let seen = |at: &str| -> String {
