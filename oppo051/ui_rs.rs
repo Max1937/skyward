@@ -2856,6 +2856,10 @@ impl Pages<'_> {
                 self.app.install(cancelled, now);
             }
         }
+        // The port goes back to what it rests as, which a cancelled
+        // sideload has kept it from: without this it is left holding a
+        // conversation nothing is having, and adb is gone with it.
+        self.sideloading = false;
         Ok(())
     }
 
