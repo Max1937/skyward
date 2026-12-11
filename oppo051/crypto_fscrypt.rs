@@ -85,6 +85,7 @@ pub fn add_key_named_from(
             let descriptor = match naming {
                 Naming::Descriptor(d) => d,
                 Naming::Identifier => {
+                    use sha2::{Digest as _, Sha512};
                     let bytes = if wrapped { &raw[..raw.len() / 2] } else { raw };
                     let first = Sha512::digest(bytes);
                     let second = Sha512::digest(first);
