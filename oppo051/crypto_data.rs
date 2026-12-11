@@ -260,11 +260,10 @@ pub fn show_sd_card() {
         if !Path::new(device).exists() {
             continue;
         }
-        for (filesystem, options) in [("vfat", "ro,utf8"), ("exfat", "ro"), ("ext4", "ro"), ("f2fs", "ro")] {
-            let given = [options.to_string()];
-            if mount::mount(Path::new(device), at, filesystem, &given).is_ok() {
-                return;
-            }
+        // Shown read only, as the drive is: it is not the phone's own
+        // storage, and the recovery has no business writing to a card.
+        if mount::mount_ro(Path::new(device), at).is_ok() {
+            return;
         }
     }
 }
