@@ -878,8 +878,8 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
         };
         let line = format!(
             "skyward: user {user} lock kind {} cost {:?} bound {bound} stretched {} typed {}",
-            protector.lock.map(|l| l.kind).unwrap_or(-1),
-            protector.lock.map(|l| l.cost),
+            protector.lock.as_ref().map(|l| l.kind).unwrap_or(-1),
+            protector.lock.as_ref().map(|l| l.cost),
             stretched.len(),
             credential.map(|c| c.len()).unwrap_or(0)
         );
