@@ -704,6 +704,67 @@ const TYPED_SLOT: u32 = 100_000;
 const BLOBS: &str = "spblob";
 const SECRET_HANDLE: &str = "0000000000000000.handle";
 
+/// Let `raw` in under every name the user's folders carry. A phone keeps a
+/// layer apart for the shared storage and one for each package's files
+/// inside it, and each names the key its own way; a folder whose name is not
+/// let in reads as scrambled names.
+#[cfg(target_os = "android")]
+fn install_under_each_name(raw: &[u8], wrapped: bool, user: u32) -> Result<()> {
+    /// How far down the walk goes, and how many folders it looks at.
+    const DEPTH: usize = 5;
+    const MOST: usize = 4000;
+
+    let mut names: Vec<[u8; crate::fscrypt::DESCRIPTOR_BYTES]> = Vec::new();
+    let mut looked = 0usize;
+    let roots = [
+        format!("/data/media/{user}"),
+        "/data/data".to_string(),
+        "/data/system".to_string(),
+        "/data/misc".to_string(),
+    ];
+    for root in &roots {
+        walk_names(Path::new(root), DEPTH, &mut looked, MOST, &mut names);
+    }
+    for name in &names {
+        let _ = crate::fscrypt::add_key_named_from(
+            Path::new(MOUNT),
+            raw,
+            wrapped,
+            crate::fscrypt::Naming::Descriptor(*name),
+            None,
+        );
+    }
+    Ok(())
+}
+
+/// Gather the distinct names the folders under `at` carry.
+#[cfg(target_os = "android")]
+fn walk_names(
+    at: &Path,
+    depth: usize,
+    looked: &mut usize,
+    most: usize,
+    names: &mut Vec<[u8; crate::fscrypt::DESCRIPTOR_BYTES]>,
+) {
+    if depth == 0 || *looked >= most {
+        return;
+    }
+    *looked += 1;
+    if let Ok(Some(policy)) = crate::fscrypt::policy_of(at) {
+        if let Some(d) = policy.descriptor {
+            if !names.contains(&d) {
+                names.push(d);
+            }
+        }
+    }
+    let Ok(entries) = std::fs::read_dir(at) else { return };
+    for entry in entries.flatten() {
+        if entry.file_type().map(|k| k.is_dir()).unwrap_or(false) {
+            walk_names(&entry.path(), depth - 1, looked, most, names);
+        }
+    }
+}
+
 /// Where a user's blobs are. A phone that keeps them beside the plain system
 /// folder has none under the device-encrypted one, and a blob read from the
 /// wrong folder is one that does not open.
@@ -903,18 +964,7 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
         other => Path::new("/data/user").join(other.to_string()),
     };
     install_key_from(&raw, wrapped, Some(&own))?;
-    // The same key, under the other names the user's folders carry: the
-    // shared storage and the Android folder inside it each name it their own
-    // way, and a folder whose name is not let in reads as scrambled names.
-    for also in [
-        format!("/data/media/{user}"),
-        format!("/data/media/{user}/Android"),
-        format!("/data/media/{user}/Android/data"),
-        format!("/data/media/{user}/Android/obb"),
-        format!("/data/media/{user}/Android/media"),
-    ] {
-        let _ = install_key_from(&raw, wrapped, Some(Path::new(&also)));
-    }
+    install_under_each_name(&raw, wrapped, user)?;
     let _ = (|| -> std::io::Result<()> {
         use std::io::Write;
         let seen = |at: &str| -> String {
