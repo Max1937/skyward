@@ -708,12 +708,17 @@ impl App {
     pub(super) fn confirmed(&mut self, which: Confirm, now: u64) -> Vec<Effect> {
         let (l, mut fx) = (self.state.lang, Vec::new());
         match which {
-            // Ending the wait for a package sent over the cable leaves
-            // nothing behind: the next one starts clean rather than
-            // finding this one unfinished.
+            // Ending the wait for a package sent over the cable cancels it,
+            // and leaves nothing behind: the next one starts clean rather
+            // than finding this one unfinished. What it leaves behind is
+            // cleared after going back, so the page it leaves is drawn from
+            // the state it was left in.
             Confirm::SideloadCancel => {
-                self.state.install = Install::Idle;
-                return self.back(now);
+                let fx = self.back(now);
+                if self.state.install == Install::Waiting {
+                    self.state.install = Install::Idle;
+                }
+                return fx;
             }
             Confirm::Reboot => fx.push(Effect::Reboot(TARGETS[self.state.reboot])),
             Confirm::Wipe => {
