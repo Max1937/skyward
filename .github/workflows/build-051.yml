@@ -91,6 +91,23 @@ jobs:
           cp oppo051/binder_service.rs upstream/crates/skyward-binder/src/service.rs
           cp oppo051/crypto_keymaster.rs upstream/crates/skyward-crypto/src/keymaster.rs
           cp oppo051/crypto_lib.rs upstream/crates/skyward-crypto/src/lib.rs
+          cp oppo051/ui_manager.rs upstream/crates/skyward-ui/src/app/manager.rs
+          mkdir -p upstream/crates/skyward-ui/locales
+          cp oppo051/locales/de.toml upstream/crates/skyward-ui/locales/de.toml
+          cp oppo051/locales/en.toml upstream/crates/skyward-ui/locales/en.toml
+          cp oppo051/locales/es.toml upstream/crates/skyward-ui/locales/es.toml
+          cp oppo051/locales/fr.toml upstream/crates/skyward-ui/locales/fr.toml
+          cp oppo051/locales/id.toml upstream/crates/skyward-ui/locales/id.toml
+          cp oppo051/locales/it.toml upstream/crates/skyward-ui/locales/it.toml
+          cp oppo051/locales/ja.toml upstream/crates/skyward-ui/locales/ja.toml
+          cp oppo051/locales/pl.toml upstream/crates/skyward-ui/locales/pl.toml
+          cp oppo051/locales/pt-BR.toml upstream/crates/skyward-ui/locales/pt-BR.toml
+          cp oppo051/locales/ru.toml upstream/crates/skyward-ui/locales/ru.toml
+          cp oppo051/locales/tr.toml upstream/crates/skyward-ui/locales/tr.toml
+          cp oppo051/locales/uk.toml upstream/crates/skyward-ui/locales/uk.toml
+          cp oppo051/locales/vi.toml upstream/crates/skyward-ui/locales/vi.toml
+          cp oppo051/locales/zh-Hans.toml upstream/crates/skyward-ui/locales/zh-Hans.toml
+          cp oppo051/locales/zh-Hant.toml upstream/crates/skyward-ui/locales/zh-Hant.toml
           cp oppo051/crypto_data.rs upstream/crates/skyward-crypto/src/data.rs
           cp oppo051/crypto_keystore1.rs upstream/crates/skyward-crypto/src/keystore1.rs
           cp oppo051/crypto_lib.rs upstream/crates/skyward-crypto/src/lib.rs

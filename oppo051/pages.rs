@@ -818,11 +818,14 @@ pub fn install(cx: &Ctx) -> Frame {
     };
     rows.push(Row::new(install_title(l, Source::File(Place::Storage))).icon(BLUE, Icon::Phone).subtitle(l.pick(storage)));
     rows.push(Row::new(install_title(l, Source::File(Place::UsbDrive))).icon(PURPLE, Icon::UsbDrive).subtitle(l.pick(usb)));
+    let card = l.pick(texts::place::SD_CARD);
+    rows.push(Row::new(install_title(l, Source::File(Place::SdCard))).icon(ORANGE, Icon::SdCard).subtitle(card));
     let sideload = l.pick(texts::install::SIDELOAD);
     rows.push(Row::new(install_title(l, Source::Computer)).icon(GREEN, Icon::Usb).subtitle(sideload));
     let methods = widgets::list(&mut c, t, f, y, &rows);
     let from_usb = Action::Open(Screen::Choose(Place::UsbDrive));
-    let mut out = hits(&methods.rows[methods.rows.len() - 3..], &[from_storage, from_usb, Action::Sideload]);
+    let from_card = Action::Open(Screen::Choose(Place::SdCard));
+    let mut out = hits(&methods.rows[methods.rows.len() - 4..], &[from_storage, from_usb, from_card, Action::Sideload]);
     // A phone that can hold a second system installs one from here too.
     let what = l.pick(match cx.state.dual_boot {
         true => texts::install::WHAT_WITH_SECOND_SYSTEM,
@@ -863,6 +866,7 @@ fn place_name(l: Lang, place: Place) -> &'static str {
     l.pick(match place {
         Place::Storage => texts::place::STORAGE,
         Place::UsbDrive => texts::place::USB_DRIVE,
+        Place::SdCard => texts::place::SD_CARD,
     })
 }
 
