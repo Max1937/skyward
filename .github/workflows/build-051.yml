@@ -123,13 +123,13 @@ jobs:
           path: .
       - uses: ./.github/actions/setup
       - name: Build the recovery service for the phone
-        run: cargo ndk -t arm64-v8a --platform 30 build --locked --release -p skyward
+        run: cargo ndk -t arm64-v8a --platform 30 build --release -p skyward
       - name: Build the second system's first program, static
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo ndk -t arm64-v8a --platform 30 build --locked --release -p skyward-system-init --target-dir target/system-init
+        run: cargo ndk -t arm64-v8a --platform 30 build --release -p skyward-system-init --target-dir target/system-init
       - name: Build the packer
-        run: cargo build --locked --release -p skyward-pack
+        run: cargo build --release -p skyward-pack
       - name: Gather them
         run: |
           mkdir tools
