@@ -365,7 +365,6 @@ fn in_place(place: Place, path: &str) -> PathBuf {
     let top = match place {
         Place::Storage => Path::new(skyward_crypto::data::SDCARD),
         Place::UsbDrive => Path::new(USB_DRIVE),
-        Place::SdCard => Path::new(SD_CARD),
     };
     if path.is_empty() {
         top.to_path_buf()
