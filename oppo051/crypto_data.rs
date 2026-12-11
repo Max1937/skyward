@@ -903,6 +903,28 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
         other => Path::new("/data/user").join(other.to_string()),
     };
     install_key_from(&raw, wrapped, Some(&own))?;
+    let _ = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let seen = |at: &str| -> String {
+            match std::fs::read_dir(at) {
+                Ok(entries) => entries
+                    .flatten()
+                    .take(3)
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect::<Vec<_>>()
+                    .join(","),
+                Err(e) => format!("<{e}>"),
+            }
+        };
+        let line = format!(
+            "skyward: after letting the key in for user {user}: data[{}] media0[{}]",
+            seen("/data/data"),
+            seen("/data/media/0")
+        );
+        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+        log.write_all(line.as_bytes())?;
+        log.write_all(b"\n")
+    })();
     if user == OWNER {
         show_owner_storage()?;
     }
