@@ -100,7 +100,6 @@ jobs:
           cp oppo051/ui_app_state.rs upstream/crates/skyward-ui/src/app/state.rs
           cp oppo051/ui_fmt.rs upstream/crates/skyward-ui/src/fmt.rs
           cp oppo051/info_lib.rs upstream/crates/skyward-info/src/lib.rs
-          cp oppo051/Cargo.lock upstream/Cargo.lock
           cp oppo051/systems_boot.rs upstream/crates/skyward-systems/src/boot.rs
           cp oppo051/a57.toml upstream/devices/a57.toml
       - uses: actions/upload-artifact@v7
