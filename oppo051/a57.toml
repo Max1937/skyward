@@ -134,13 +134,9 @@ groups = ["root", "drmrpc"]
 
 # The credential service, as TWRP runs it: it keeps the key a locked user's
 # blob is unwrapped with, and the recovery asks it for that key.
-[[service]]
-path = "/system/bin/keystore2"
-args = ["/tmp/misc/keystore"]
-libraries = ["/system/lib64/ks", "/system/lib64", "/vendor/lib64"]
-user = "root"
-groups = ["root", "keystore", "readproc", "log"]
-
+# The credential service, started once: it keeps the key a locked user's
+# blob was unwrapped with. Started once so that a service that cannot start
+# keeps the phone from coming up at all.
 [[service]]
 path = "/vendor/bin/hw/android.hardware.gatekeeper@1.0-service"
 libraries = ["/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib"]

@@ -2,9 +2,8 @@
 //! unwrapped with: that key lives in the secure world, so only the service
 //! beside it can unwrap the blob, and a program of its own never can.
 //!
-//! Which number the method has is not written anywhere this program can
-//! read, so each of the first few is tried until one answers with something
-//! shaped like a key.
+//! The service is started only when the key is wanted. Started on the way up
+//! instead, one that cannot start keeps the phone from coming up at all.
 
 use anyhow::{bail, Result};
 
@@ -18,20 +17,37 @@ pub const SERVICE: &str = "android.security.keystore";
 /// The interface it answers on, in the name the old methods are filed under.
 pub const DESCRIPTOR: &str = "android.security.keystore.IKeystoreService";
 
+/// Where it keeps what it knows, made fresh each time it is started: what it
+/// needs for this is the key in the secure world, not a table of its own.
+const STORE: &str = "/tmp/misc/keystore";
+
+/// Where its libraries are kept, before the ones the recovery itself uses.
+const LIBRARIES: &str = "/system/lib64/ks:/system/lib64:/vendor/lib64";
+
 /// The numbers a method of this interface can have: the first is one past
 /// the numbers the interface machinery keeps for itself.
 const CODES: std::ops::RangeInclusive<u32> = 1..=48;
 
-/// A key as long as this is not a key this asks for; a longer reply is
-/// taken to be a whole table rather than one entry.
+/// A key longer than this is not one entry, whatever the reply says.
 const LONGEST: usize = 4096;
 
 /// Ask the service for `name`, which is the key a locked user's blob was
 /// unwrapped with, on behalf of `uid`. The reply is the key itself.
 pub fn get(binder: &Binder, name: &str, uid: i32) -> Result<Vec<u8>> {
-    let handle = match service::find(binder, SERVICE)? {
+    let mut handle = service::find(binder, SERVICE)?;
+    if handle.is_none() {
+        start()?;
+        for _ in 0..20 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            handle = service::find(binder, SERVICE)?;
+            if handle.is_some() {
+                break;
+            }
+        }
+    }
+    let handle = match handle {
         Some(h) => h,
-        None => bail!("the credential service is not running"),
+        None => bail!("the credential service did not come up"),
     };
     let mut tried = Vec::new();
     for code in CODES {
@@ -51,6 +67,18 @@ pub fn get(binder: &Binder, name: &str, uid: i32) -> Result<Vec<u8>> {
         "the credential service answered none of {} numbers with a key for {name} (tried {tried:?})",
         CODES.count()
     )
+}
+
+/// Start the service, and let it go on its own: it is not waited on, and
+/// nothing depends on it staying up.
+fn start() -> Result<()> {
+    let _ = std::fs::create_dir_all(STORE);
+    let mut command = std::process::Command::new("/system/bin/keystore2");
+    command.arg(STORE).env("LD_LIBRARY_PATH", LIBRARIES);
+    match command.spawn() {
+        Ok(_) => Ok(()),
+        Err(e) => bail!("start the credential service: {e}"),
+    }
 }
 
 /// The key in a reply, if that is what the reply holds: the status the
