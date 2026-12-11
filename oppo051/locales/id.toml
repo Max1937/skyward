@@ -695,6 +695,7 @@ flash_skyward_again_note = "Jika aktif, Skyward di-flash kembali ke partisi reco
 from_computer = "Instal dari komputer"
 from_storage = "Instal dari penyimpanan internal"
 from_usb_drive = "Instal dari drive USB"
+from_sd_card = "Pasang dari kartu SD"
 from_files = "Instal dari Pengelola file"
 system_update = "Instal update sistem"
 security_update = "Instal update keamanan"

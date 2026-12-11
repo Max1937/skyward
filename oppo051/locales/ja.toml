@@ -695,6 +695,7 @@ flash_skyward_again_note = "オンにすると、システムアップデート�
 from_computer = "パソコンからインストール"
 from_storage = "内部ストレージからインストール"
 from_usb_drive = "USB ドライブからインストール"
+from_sd_card = "SDカードからインストール"
 from_files = "ファイルマネージャーからインストール"
 system_update = "システムアップデートをインストール"
 security_update = "セキュリティアップデートをインストール"

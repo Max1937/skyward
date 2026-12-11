@@ -700,6 +700,7 @@ flash_skyward_again_note = "Açıkken, sistem güncellemesinin veya flashlanabil
 from_computer = "Bilgisayardan yükle"
 from_storage = "Dahili depolamadan yükle"
 from_usb_drive = "USB bellekten yükle"
+from_sd_card = "SD karttan yükle"
 from_files = "Dosya yöneticisinden yükle"
 system_update = "Sistem güncellemesi yükle"
 security_update = "Güvenlik güncellemesi yükle"

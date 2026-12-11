@@ -695,6 +695,7 @@ flash_skyward_again_note = "开启后，安装系统更新或刷机包时被覆�
 from_computer = "通过电脑安装"
 from_storage = "从内部存储安装"
 from_usb_drive = "从 U 盘安装"
+from_sd_card = "从 SD 卡安装"
 from_files = "从文件管理安装"
 system_update = "安装系统更新"
 security_update = "安装安全更新"

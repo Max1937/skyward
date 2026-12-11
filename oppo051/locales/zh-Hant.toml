@@ -695,6 +695,7 @@ flash_skyward_again_note = "開啟後，安裝系統更新或刷機包時被覆�
 from_computer = "透過電腦安裝"
 from_storage = "從內部儲存空間安裝"
 from_usb_drive = "從 USB 隨身碟安裝"
+from_sd_card = "從 SD 卡安裝"
 from_files = "從檔案管理安裝"
 system_update = "安裝系統更新"
 security_update = "安裝安全性更新"

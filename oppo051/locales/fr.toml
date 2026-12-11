@@ -705,6 +705,7 @@ flash_skyward_again_note = "Si cette option est activée, Skyward est reflashé 
 from_computer = "Installer depuis un ordinateur"
 from_storage = "Installer depuis le stockage interne"
 from_usb_drive = "Installer depuis une clé USB"
+from_sd_card = "Installer depuis la carte SD"
 from_files = "Installer depuis Fichiers"
 system_update = "Installer une mise à jour du système"
 security_update = "Installer une mise à jour de sécurité"

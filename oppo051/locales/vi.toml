@@ -700,6 +700,7 @@ flash_skyward_again_note = "Khi bật, Skyward được ghi lại vào các phâ
 from_computer = "Cài từ máy tính"
 from_storage = "Cài từ bộ nhớ trong"
 from_usb_drive = "Cài từ ổ USB"
+from_sd_card = "Cài đặt từ thẻ SD"
 from_files = "Cài từ Quản lý tệp"
 system_update = "Cài bản cập nhật hệ thống"
 security_update = "Cài bản cập nhật bảo mật"

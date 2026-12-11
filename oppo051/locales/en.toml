@@ -793,6 +793,7 @@ flash_skyward_again_note = "When on, Skyward goes back into the recovery partiti
 from_computer = "Install from a computer"
 from_storage = "Install from internal storage"
 from_usb_drive = "Install from a USB drive"
+from_sd_card = "Install from the SD card"
 from_files = "Install from File manager"
 system_update = "Install a system update"
 security_update = "Install a security update"

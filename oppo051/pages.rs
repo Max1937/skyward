@@ -819,7 +819,7 @@ pub fn install(cx: &Ctx) -> Frame {
     rows.push(Row::new(install_title(l, Source::File(Place::Storage))).icon(BLUE, Icon::Phone).subtitle(l.pick(storage)));
     rows.push(Row::new(install_title(l, Source::File(Place::UsbDrive))).icon(PURPLE, Icon::UsbDrive).subtitle(l.pick(usb)));
     let card = l.pick(texts::place::SD_CARD);
-    rows.push(Row::new(install_title(l, Source::File(Place::SdCard))).icon(PURPLE, Icon::UsbDrive).subtitle(card));
+    rows.push(Row::new(install_title(l, Source::File(Place::SdCard))).icon(ORANGE, Icon::Mount).subtitle(card));
     let sideload = l.pick(texts::install::SIDELOAD);
     rows.push(Row::new(install_title(l, Source::Computer)).icon(GREEN, Icon::Usb).subtitle(sideload));
     let methods = widgets::list(&mut c, t, f, y, &rows);
@@ -854,7 +854,7 @@ fn install_title(l: Lang, source: Source) -> &'static str {
         Source::Computer => title::FROM_COMPUTER,
         Source::File(Place::Storage) => title::FROM_STORAGE,
         Source::File(Place::UsbDrive) => title::FROM_USB_DRIVE,
-        Source::File(Place::SdCard) => title::FROM_USB_DRIVE,
+        Source::File(Place::SdCard) => title::FROM_SD_CARD,
         Source::Opened { .. } => title::FROM_FILES,
         Source::Asked { security: false } => title::SYSTEM_UPDATE,
         Source::Asked { security: true } => title::SECURITY_UPDATE,

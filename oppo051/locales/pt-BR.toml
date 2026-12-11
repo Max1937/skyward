@@ -705,6 +705,7 @@ flash_skyward_again_note = "Quando ativado, o Skyward volta para as partições 
 from_computer = "Instalar pelo computador"
 from_storage = "Instalar do armazenamento interno"
 from_usb_drive = "Instalar de um drive USB"
+from_sd_card = "Instalar do cartão SD"
 from_files = "Instalar pelo Gerenciador de arquivos"
 system_update = "Instalar atualização do sistema"
 security_update = "Instalar atualização de segurança"

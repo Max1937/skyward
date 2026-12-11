@@ -700,6 +700,7 @@ flash_skyward_again_note = "Wenn aktiviert, kommt Skyward zurück in die recover
 from_computer = "Vom Computer installieren"
 from_storage = "Aus internem Speicher installieren"
 from_usb_drive = "Vom USB-Stick installieren"
+from_sd_card = "Von der SD-Karte installieren"
 from_files = "Aus dem Dateimanager installieren"
 system_update = "Systemupdate installieren"
 security_update = "Sicherheitsupdate installieren"

@@ -710,6 +710,7 @@ flash_skyward_again_note = "Коли ввімкнено, Skyward поверта�
 from_computer = "Встановити з комп’ютера"
 from_storage = "Встановити з внутрішньої пам’яті"
 from_usb_drive = "Встановити з USB-накопичувача"
+from_sd_card = "Встановити з карти SD"
 from_files = "Встановити з файлового менеджера"
 system_update = "Встановити оновлення системи"
 security_update = "Встановити оновлення безпеки"
