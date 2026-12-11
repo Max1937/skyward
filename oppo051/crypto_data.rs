@@ -604,6 +604,7 @@ fn open_users(service: &dyn KeyService) -> Result<Vec<u32>> {
         // with it; naming the system's folders as well is what made the
         // credential store unreadable.
         install_key(&raw, wrapped)?;
+    }
     Ok(users)
 }
 
@@ -958,8 +959,6 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     let synthetic_password = match found {
         Some((_, _, synthetic)) => synthetic,
         None => match crate::user::content(&protector.blob)
-            .and_then(|content| crate::user::open_inner(&secret, content))
-        {
             .and_then(|content| crate::user::open_inner(&secret, content))
         {
         Ok(synthetic) => synthetic,
