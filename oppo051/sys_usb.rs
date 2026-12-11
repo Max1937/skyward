@@ -56,10 +56,12 @@ pub fn switch(config: &str, timeout: Duration) -> Result<()> {
 }
 
 /// Whether the programs behind `config` need every function off the port
-/// before they take it; adb and file transfer share it and bind beside each
-/// other, so only a server that must have it alone goes through "none".
+/// before they take it. adb and file transfer share the port and bind beside
+/// each other, but a port left holding nothing does not take them back
+/// without being emptied first: init acts on the property changing, and one
+/// that is already written changes nothing.
 fn takes_the_port_alone(config: &str) -> bool {
-    !matches!(config, "adb" | "mtp,adb" | "none")
+    !matches!(config, "none")
 }
 
 /// Bind the port so that it offers file transfer beside adb, or adb alone

@@ -2860,6 +2860,12 @@ impl Pages<'_> {
         // sideload has kept it from: without this it is left holding a
         // conversation nothing is having, and adb is gone with it.
         self.sideloading = false;
+        if self.transfer.is_some()
+            && !self.fastboot
+            && let Err(e) = skyward_sys::usb::switch(skyward_sys::usb::resting(), USB_TIMEOUT)
+        {
+            skyward_sys::kmsg(&format!("the port did not go back to rest: {e:#}"))?;
+        }
         Ok(())
     }
 
