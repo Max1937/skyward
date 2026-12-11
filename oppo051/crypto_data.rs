@@ -916,10 +916,28 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
                 Err(e) => format!("<{e}>"),
             }
         };
+        let hex = |at: &str| -> String {
+            match crate::fscrypt::policy_of(Path::new(at)) {
+                Ok(Some(p)) => match p.descriptor {
+                    Some(d) => format!("v{}:{}", p.version, d.iter().map(|b| format!("{b:02x}")).collect::<String>()),
+                    None => format!("v{}:none", p.version),
+                },
+                Ok(None) => "plain".into(),
+                Err(e) => format!("<{e}>"),
+            }
+        };
         let line = format!(
-            "skyward: after letting the key in for user {user}: data[{}] media0[{}]",
+            "skyward: key in for {user}: data[{}] media0[{}] android[{}] adata[{}] aobb[{}] amedia[{}] d(android)[{}] d(adata)[{}] d(aobb)[{}] d(amedia)[{}]",
             seen("/data/data"),
-            seen("/data/media/0")
+            seen("/data/media/0"),
+            seen("/data/media/0/Android"),
+            seen("/data/media/0/Android/data"),
+            seen("/data/media/0/Android/obb"),
+            seen("/data/media/0/Android/media"),
+            hex("/data/media/0/Android"),
+            hex("/data/media/0/Android/data"),
+            hex("/data/media/0/Android/obb"),
+            hex("/data/media/0/Android/media")
         );
         let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
         log.write_all(line.as_bytes())?;
