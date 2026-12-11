@@ -27,7 +27,9 @@ env:
   UPSTREAM: kirklin/skyward
   # The commit upstream tagged as the 0.5.1 release. `main` moves on, and
   # this port is written against 0.5.1's configuration schema.
-  UPSTREAM_REF: v0.5.2
+  # The commit upstream tagged as the 0.5.1 release: `main` has moved
+  # on to 0.5.2, and this port is written against 0.5.1's schema.
+  UPSTREAM_REF: 43ec6da19402cf344b966bbb8c85c04fd2ffdcad
   KERNEL_REPOSITORY: XuexGao/android_kernel_oppo_msm8937
   KERNEL_REF: lineage-22.1-k4.19
   CLANG_URL: https://github.com/ZyCromerZ/Clang/releases/download/13.0.1-20230207-release/Clang-13.0.1-20230207.tar.gz
@@ -49,7 +51,7 @@ jobs:
           mkdir upstream && tar xzf upstream.tar.gz -C upstream --strip-components=1
           test -f upstream/Cargo.toml
           ver=$(python3 -c 'import tomllib; print(tomllib.load(open("upstream/Cargo.toml","rb"))["workspace"]["package"]["version"])')
-          test "$ver" = "0.5.2" || { echo "::error::upstream version is $ver, expected 0.5.2"; exit 1; }
+          test "$ver" = "0.5.1" || { echo "::error::upstream version is $ver, expected 0.5.1"; exit 1; }
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           # Layer the A57 port files over upstream.
           cp oppo051/haptics.rs upstream/crates/skyward/src/haptics.rs
