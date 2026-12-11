@@ -195,6 +195,8 @@ pub enum Screen {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Confirm {
     Reboot,
+    /// End the wait for a package sent over the cable.
+    SideloadCancel,
     Wipe,
     Flash,
     Backup,

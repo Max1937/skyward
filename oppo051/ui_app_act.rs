@@ -108,7 +108,6 @@ impl App {
                 self.refresh();
             }
             Action::Confirm(_) => self.say(l.pick(texts::toast::SLIDE_RIGHT), now),
-            Action::Slider(Slider::SideloadCancel) => return self.back(now),
             Action::Slider(_) | Action::Pattern => {}
             Action::Sideload => match self.state.install {
                 Install::Idle | Install::Finished { .. } => {
@@ -709,6 +708,9 @@ impl App {
     pub(super) fn confirmed(&mut self, which: Confirm, now: u64) -> Vec<Effect> {
         let (l, mut fx) = (self.state.lang, Vec::new());
         match which {
+            // Ending the wait for a package sent over the cable is the
+            // same as going back from it.
+            Confirm::SideloadCancel => return self.back(now),
             Confirm::Reboot => fx.push(Effect::Reboot(TARGETS[self.state.reboot])),
             Confirm::Wipe => {
                 let chosen: Vec<Wipe> = WIPES.iter().zip(self.state.wipe).filter(|(_, on)| *on).map(|(&w, _)| w).collect();

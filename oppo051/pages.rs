@@ -122,6 +122,7 @@ pub fn confirm_label(which: Confirm, s: &State) -> (&'static str, bool) {
             FsAction::Remake(_) => (confirm::CHANGE, true),
         },
         Confirm::Reboot => (confirm::REBOOT, false),
+        Confirm::SideloadCancel => (texts::installing::CANCEL_ENDS_SIDELOAD, false),
         Confirm::Wipe => (confirm::WIPE, true),
         Confirm::Flash => (confirm::FLASH, true),
         Confirm::Backup => (confirm::BACK_UP, false),
@@ -1038,12 +1039,13 @@ pub fn installing(cx: &Ctx) -> Frame {
             let y = widgets::section(&mut c, t, f, y, l.pick(texts::installing::RUN_ON_COMPUTER));
             let y = widgets::info_card(&mut c, t, f, y, &[(l.pick(texts::installing::SIDELOAD), l.pick(texts::installing::SIDELOAD_FILE_NOTE).into())]);
             let y = widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::SIDELOAD_NOTE));
-            // Ending the wait is a slide, not a tap: a tap that lands by
-            // accident should not end something the computer is sending.
-            let card = widgets::slider_card(&mut c, t, f, y + t.m.card_gap, Caption::Cancel,
-                l.pick(texts::installing::CANCEL_ENDS_SIDELOAD), 0.0, None);
-            out.push(Hit { rect: card.track, action: Action::Slider(Slider::SideloadCancel) });
-            card.bottom
+            // Ending the wait is a slide, as the other things worth being
+            // sure about are: a tap that lands by accident should not end
+            // something the computer is sending.
+            let (label, danger) = confirm_label(Confirm::SideloadCancel, s);
+            let track = widgets::confirm(&mut c, t, f, y + t.m.dp(28.0), label, danger, s.confirm);
+            out.push(Hit { rect: track, action: Action::Confirm(Confirm::SideloadCancel) });
+            track.y + track.h
         }
         Install::Checking { stage: Some(Stage::Signature { done, total }), .. } => {
             let read = share(*done, *total);
