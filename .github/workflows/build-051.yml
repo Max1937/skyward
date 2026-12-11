@@ -91,6 +91,8 @@ jobs:
           cp oppo051/binder_service.rs upstream/crates/skyward-binder/src/service.rs
           cp oppo051/crypto_keymaster.rs upstream/crates/skyward-crypto/src/keymaster.rs
           cp oppo051/crypto_lib.rs upstream/crates/skyward-crypto/src/lib.rs
+          cp oppo051/binder_keystore.rs upstream/crates/skyward-binder/src/keystore.rs
+          cp oppo051/binder_lib.rs upstream/crates/skyward-binder/src/lib.rs
           cp oppo051/ui_manager.rs upstream/crates/skyward-ui/src/app/manager.rs
           mkdir -p upstream/crates/skyward-ui/locales
           cp oppo051/locales/de.toml upstream/crates/skyward-ui/locales/de.toml
