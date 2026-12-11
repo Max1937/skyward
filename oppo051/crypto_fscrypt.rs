@@ -79,9 +79,19 @@ pub fn add_key_named_from(
         // filesystem: it keeps keys in the session keyring, named by the
         // descriptor the policy itself carries.
         if e.raw_os_error() == Some(libc::ENOTTY) {
+            // A version-one descriptor is derived from the key itself, so
+            // the name is the same wherever the key is used; a folder read
+            // for it instead would name the key after that folder alone.
             let descriptor = match naming {
                 Naming::Descriptor(d) => d,
-                Naming::Identifier => find_descriptor(mount, from)?,
+                Naming::Identifier => {
+                    let bytes = if wrapped { &raw[..raw.len() / 2] } else { raw };
+                    let first = Sha512::digest(bytes);
+                    let second = Sha512::digest(first);
+                    let mut d = [0u8; DESCRIPTOR_BYTES];
+                    d.copy_from_slice(&second[..DESCRIPTOR_BYTES]);
+                    d
+                }
             };
             add_key_to_keyring(&descriptor, raw)?;
             // The older kind of policy names its key by those eight bytes
