@@ -1037,7 +1037,13 @@ pub fn installing(cx: &Ctx) -> Frame {
             let y = widgets::list(&mut c, t, f, top, &[row]).bottom;
             let y = widgets::section(&mut c, t, f, y, l.pick(texts::installing::RUN_ON_COMPUTER));
             let y = widgets::info_card(&mut c, t, f, y, &[(l.pick(texts::installing::SIDELOAD), l.pick(texts::installing::SIDELOAD_FILE_NOTE).into())]);
-            widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::SIDELOAD_NOTE))
+            let y = widgets::footnote(&mut c, t, f, y, l.pick(texts::installing::SIDELOAD_NOTE));
+            // Ending the wait is a slide, not a tap: a tap that lands by
+            // accident should not end something the computer is sending.
+            let card = widgets::slider_card(&mut c, t, f, y + t.m.card_gap, Caption::Cancel,
+                l.pick(texts::installing::CANCEL_ENDS_SIDELOAD), 0.0, None);
+            out.push(Hit { rect: card.track, action: Action::Slider(Slider::SideloadCancel) });
+            card.bottom
         }
         Install::Checking { stage: Some(Stage::Signature { done, total }), .. } => {
             let read = share(*done, *total);

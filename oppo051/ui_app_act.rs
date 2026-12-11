@@ -108,6 +108,7 @@ impl App {
                 self.refresh();
             }
             Action::Confirm(_) => self.say(l.pick(texts::toast::SLIDE_RIGHT), now),
+            Action::Slider(Slider::SideloadCancel) => return self.back(now),
             Action::Slider(_) | Action::Pattern => {}
             Action::Sideload => match self.state.install {
                 Install::Idle | Install::Finished { .. } => {

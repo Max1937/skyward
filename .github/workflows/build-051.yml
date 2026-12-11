@@ -122,6 +122,9 @@ jobs:
           cp oppo051/ui_app_state.rs upstream/crates/skyward-ui/src/app/state.rs
           cp oppo051/ui_fmt.rs upstream/crates/skyward-ui/src/fmt.rs
           cp oppo051/pages.rs upstream/crates/skyward-ui/src/pages.rs
+          cp oppo051/ui_app_keys.rs upstream/crates/skyward-ui/src/app/keys.rs
+          cp oppo051/ui_prefs.rs upstream/crates/skyward-ui/src/app/prefs.rs
+          cp oppo051/ui_widgets.rs upstream/crates/skyward-ui/src/widgets.rs
           cp oppo051/ui_app_act.rs upstream/crates/skyward-ui/src/app/act.rs
           cp oppo051/info_lib.rs upstream/crates/skyward-info/src/lib.rs
           cp oppo051/systems_boot.rs upstream/crates/skyward-systems/src/boot.rs
