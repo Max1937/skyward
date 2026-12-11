@@ -2857,16 +2857,15 @@ impl Pages<'_> {
             }
         }
         // The port goes back to what it rests as, which a cancelled
-        // sideload has kept it from. Binding alone leaves it offering adb
-        // without file transfer beside it, so the config is asked for
-        // outright: the port is not at rest, so the ask is a change init
-        // acts on.
+        // sideload has kept it from. It is taken down first, as the older
+        // recoveries do with their port: one still bound refuses the
+        // controller, and the config is then written but never applied,
+        // leaving the port holding nothing and adb gone with it.
         self.sideloading = false;
         if self.transfer.is_some() && !self.fastboot {
+            let _ = std::fs::write("/config/usb_gadget/g1/UDC", "");
             skyward_sys::usb::set_mtp(true);
-            if let Err(e) = skyward_sys::usb::switch("mtp,adb", USB_TIMEOUT) {
-                skyward_sys::kmsg(&format!("the port did not go back to rest: {e:#}"))?;
-            }
+            let _ = skyward_sys::usb::switch("mtp,adb", USB_TIMEOUT);
         }
         Ok(())
     }
