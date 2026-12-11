@@ -137,6 +137,9 @@ fn find_descriptor(mount: &Path, from: Option<&Path>) -> Result<[u8; DESCRIPTOR_
 fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result<()> {
     /// Where a key the kernel can find from any of this task's files goes.
     const KEY_SPEC_SESSION_KEYRING: libc::c_long = -3;
+    /// The keyrings every program of this user looks in.
+    const KEY_SPEC_USER_KEYRING: libc::c_long = -2;
+    const KEY_SPEC_USER_SESSION_KEYRING: libc::c_long = -4;
     /// Make this task a session keyring of its own, so the key has a home
     /// that is not the one the shell or init gave it.
     const KEYCTL_JOIN_SESSION_KEYRING: libc::c_long = 1;
@@ -179,6 +182,23 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
     if added < 0 {
         return Err(std::io::Error::last_os_error())
             .with_context(|| format!("let a key named {} into the keyring", String::from_utf8_lossy(&name[..name.len() - 1])));
+    }
+    // The session keyring is this process's own, and a recovery that reads a
+    // phone's files does so from more than one program: the one that lists
+    // them, the one that installs from them, the one that serves them over
+    // USB. The user keyring is the one every program running as this user
+    // looks in, so the key goes there too.
+    for also in [KEY_SPEC_USER_KEYRING, KEY_SPEC_USER_SESSION_KEYRING] {
+        unsafe {
+            libc::syscall(
+                libc::SYS_add_key,
+                kind.as_mut_ptr() as libc::c_long,
+                name.as_mut_ptr() as libc::c_long,
+                payload.as_ptr() as libc::c_long,
+                payload.len() as libc::c_long,
+                also,
+            );
+        }
     }
     Ok(())
 }
