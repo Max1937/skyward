@@ -918,30 +918,39 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     // the layer around it is opened here directly; one built from Android 12
     // on keeps that key in its key store, behind the key service, and is
     // opened the long way round.
-    // The header says what the blob is bound to; how long it is differs
-    // between the Android versions that wrote it, and a body read from the
-    // wrong offset never comes apart. The one that does is the right one.
-    let mut found: Option<(usize, Vec<u8>)> = None;
-    for skip in 2..=40usize {
-        if skip >= protector.blob.len() {
-            break;
+    // A protector's secret is what the user knows, stretched, and possibly
+    // what the blob is bound to beside it; and the header that says what it
+    // is bound to is not the same length on every Android version that wrote
+    // one. The pair that comes apart is the pair this phone wrote.
+    let mut found: Option<(usize, &str, Vec<u8>)> = None;
+    for (how, secret) in [
+        ("stretched", stretched.clone()),
+        ("stretched+bound", secret.clone()),
+    ] {
+        for skip in 2..=40usize {
+            if skip >= protector.blob.len() {
+                break;
+            }
+            if let Ok(synthetic) = crate::user::open_inner(&secret, &protector.blob[skip..]) {
+                found = Some((skip, how, synthetic));
+                break;
+            }
         }
-        if let Ok(synthetic) = crate::user::open_inner(&secret, &protector.blob[skip..]) {
-            found = Some((skip, synthetic));
+        if found.is_some() {
             break;
         }
     }
-    if let Some((skip, _)) = &found {
+    if let Some((skip, how, _)) = &found {
         let _ = (|| -> std::io::Result<()> {
             use std::io::Write;
-            let line = format!("skyward: user {user}'s blob comes apart with {} bytes of header", skip);
+            let line = format!("skyward: user {user}'s blob comes apart at {skip} bytes with secret {how}");
             let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
             log.write_all(line.as_bytes())?;
             log.write_all(b"\n")
         })();
     }
     let synthetic_password = match found {
-        Some((_, synthetic)) => synthetic,
+        Some((_, _, synthetic)) => synthetic,
         None => match crate::user::content(&protector.blob)
             .and_then(|content| crate::user::open_inner(&secret, content))
         {
