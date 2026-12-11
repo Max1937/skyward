@@ -872,6 +872,29 @@ fn open_user_files(service: &dyn KeyService, user: u32, credential: Option<&[u8]
     // Letting the key in names it the way the phone's own table names it:
     // the phones that encrypt each user's files the older way named a
     // descriptor for it, and the newer ones leave the name to the kernel.
+    let _ = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let hex = |at: &str| -> String {
+            match crate::fscrypt::policy_of(Path::new(at)) {
+                Ok(Some(p)) => match p.descriptor {
+                    Some(d) => format!("v{}:{}", p.version, d.iter().map(|b| format!("{b:02x}")).collect::<String>()),
+                    None => format!("v{}:no-descriptor", p.version),
+                },
+                Ok(None) => "plain".into(),
+                Err(e) => format!("<{e}>"),
+            }
+        };
+        let line = format!(
+            "skyward: descriptors user {user}: user0[{}] data[{}] media[{}] media0[{}]",
+            hex("/data/user/0"),
+            hex("/data/data"),
+            hex("/data/media"),
+            hex("/data/media/0")
+        );
+        let mut log = std::fs::OpenOptions::new().write(true).open("/dev/kmsg")?;
+        log.write_all(line.as_bytes())?;
+        log.write_all(b"\n")
+    })();
     install_key_from(&raw, wrapped, Some(&Path::new("/data/user").join(user.to_string())))?;
     if user == OWNER {
         show_owner_storage()?;
