@@ -354,6 +354,12 @@ fn list(app: &mut App, folder: String) -> Result<()> {
 /// Read a folder of `place` to choose a file to install in, as it is now;
 /// `folder` is its path from the place's top.
 fn list_place(app: &mut App, place: Place, folder: String) -> Result<()> {
+    // The card is shown when its page is opened, not on the way up: the node
+    // it is read through is made after the recovery service has started.
+    #[cfg(target_os = "android")]
+    if place == Place::SdCard {
+        skyward_crypto::data::show_sd_card();
+    }
     let files = read_folder(&in_place(place, &folder)).map_err(|e| format!("{e:#}"));
     app.set_place(place, folder, files, unix_now()?);
     Ok(())
