@@ -32,6 +32,7 @@ impl App {
                 self.settle_page();
                 self.refresh();
             }
+            Action::OpenMedia => { self.open(Screen::Media); self.refresh(); },
             Action::Back | Action::CloseSearch => return self.back(now),
             Action::Theme { dark } => {
                 if self.state.dark != dark {

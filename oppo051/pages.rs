@@ -62,6 +62,7 @@ pub struct Band {
 pub fn render(screen: Screen, cx: &Ctx) -> Frame {
     match screen {
         Screen::Decrypt => decrypt(cx),
+        Screen::Media => media(cx),
         Screen::Home => home(cx),
         Screen::Settings => settings(cx),
         Screen::Reboot => reboot(cx),
@@ -271,6 +272,7 @@ pub fn home(cx: &Ctx) -> Frame {
         Row::new(l.pick(texts::page::RESTORE)).icon(PURPLE, Icon::Restore),
         Row::new(l.pick(texts::page::MOUNT)).icon(SLATE, Icon::Mount),
         Row::new(l.pick(texts::page::DECRYPT)).icon(BLUE, Icon::Lock).trail(Trail::Value(fmt::data(l, &cx.state.data))),
+        Row::new(l.pick(texts::page::FILES)).icon(PURPLE, Icon::Folder),
     ]);
     out.extend(hits(&tools.rows, &[
         Action::Open(Screen::Install),
@@ -278,6 +280,7 @@ pub fn home(cx: &Ctx) -> Frame {
         Action::Open(Screen::Restore),
         Action::Open(Screen::Mount),
         Action::Open(Screen::Decrypt),
+        Action::OpenMedia,
     ]));
     y = tools.bottom + t.m.card_gap;
     let target = l.pick(REBOOT_TARGETS[cx.state.reboot].0);
@@ -3534,4 +3537,15 @@ mod tests {
         r.at = Some(at(0, 200, 400, false));
         assert_eq!((0..2).map(|k| part_state(Lang::Hant, &r, k)).collect::<Vec<_>>(), ["正在還原 50%", "已驗證"]);
     }
+}
+
+/// The media page, opened by its own entry: a file is chosen and handed to
+/// the recovery, which plays it and sends back the frames to show here.
+fn media(cx: &Ctx) -> Frame {
+    let (t, f, l) = (cx.t, cx.f, cx.state.lang);
+    let mut c = long_page(cx);
+    let y = widgets::list(&mut c, t, f, t.m.content_top, &[standing(
+        l.pick(texts::install::CHOOSE_IN_STORAGE), BLUE, Icon::Folder,
+        l.pick(texts::choose::TITLE))]).bottom;
+    Frame::new(t, c, Vec::new(), l.pick(texts::choose::TITLE), y)
 }

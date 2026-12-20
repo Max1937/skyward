@@ -195,11 +195,17 @@ pub struct State {
     pub skyward_job: Option<SkywardJob>,
     /// How fast data went over the network joined in the last second.
     pub traffic: Traffic,
+    /// What the media page shows, once a file is opened.
+    pub media: Option<crate::media::View>,
+    /// The media file the separate entry is to play.
+    pub media_path: Option<String>,
 }
 
 impl Default for State {
     fn default() -> Self {
         State {
+            media: None,
+            media_path: None,
             lang: Lang::Hans,
             language_chosen: false,
             dark: false,

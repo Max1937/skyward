@@ -190,6 +190,8 @@ pub enum Screen {
     /// A network added by hand: its name, how it is protected and its
     /// password, typed on the screen's keyboard.
     WlanAdd,
+    /// A picture, a recording, or a piece of music opened from storage.
+    Media,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -390,6 +392,9 @@ pub enum Action {
     StopSkywardUpdate,
     /// A control whose work is not wired up yet; touching it says so.
     Unavailable(&'static str),
+    /// Open a media file found while browsing.
+    /// Open the media page from its own entry.
+    OpenMedia,
 }
 
 /// One finger, in screen pixels.
