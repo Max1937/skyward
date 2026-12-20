@@ -383,18 +383,6 @@ fn decode_video(input: File, bounds: (u32, u32), profile: VideoProfile, playback
 fn video_decoder(input: File, bounds: (u32, u32), profile: VideoProfile, start: u32) -> ((u32, u32), Command) {
     let (size, filter) = landscape_filter(bounds, profile);
     let mut command = decoder(input, "2");
-    // The phone's Venus decoder is the v4l2_m2m node /dev/video32. The
-    // decoder runs as an unprivileged user, so the node is opened up first.
-    let hardware = match profile.codec {
-        VideoCodec::H264 if Path::new("/dev/video32").exists() => Some("h264_v4l2m2m"),
-        VideoCodec::Hevc if Path::new("/dev/video32").exists() => Some("hevc_v4l2m2m"),
-        _ => None,
-    };
-    if let Some(name) = hardware {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions("/dev/video32", std::fs::Permissions::from_mode(0o666));
-        command.args(["-c:v", name]);
-    }
     if start != 0 {
         command.args(["-ss", &format!("{}.{:03}", start / 1000, start % 1000)]);
     }
