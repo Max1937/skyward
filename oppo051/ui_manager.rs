@@ -192,7 +192,11 @@ fn installable(e: &FileRow) -> bool {
     }
     match e.kind {
         FileKind::Folder { .. } | FileKind::Link { folder: true, .. } => true,
-        FileKind::File | FileKind::Link { folder: false, .. } => installs(e),
+        // A file that can be installed, and one that can be played: the page
+        // that lists a place is where both are chosen from.
+        FileKind::File | FileKind::Link { folder: false, .. } => {
+            installs(e) || crate::media::Kind::from_name(&e.name).is_some()
+        }
         FileKind::Special => false,
     }
 }
