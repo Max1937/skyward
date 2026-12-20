@@ -197,7 +197,7 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
     // name goes into each of the keyrings a program of this user searches.
     let mut all_names = names;
     all_names.insert(0, name);
-    for name in &all_names {
+    for name in &mut all_names {
         for ring in [
             KEY_SPEC_SESSION_KEYRING,
             KEY_SPEC_USER_KEYRING,
