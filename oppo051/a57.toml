@@ -57,7 +57,7 @@ writes = [{ path = "/sys/module/wlan/parameters/con_mode", value = "0" }]
 firmware = []  # carried in the image at /etc/firmware/wlan/prima/
 interface = "wlan0"
 supplicant = "/system/bin/wpa_supplicant"
-libraries = ["/system/lib64"]
+libraries = ["/system/lib64", "/vendor/lib64", "/vendor/lib"]
 driver = "nl80211"
 service = "android.hardware.wifi.supplicant.ISupplicant/default"
 probe = "http://connect.rom.miui.com/generate_204"

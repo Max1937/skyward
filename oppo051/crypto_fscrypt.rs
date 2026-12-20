@@ -156,8 +156,21 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
     const KEYCTL_JOIN_SESSION_KEYRING: libc::c_long = 1;
 
     let hex: String = descriptor.iter().map(|b| format!("{b:02x}")).collect();
-    let mut name = format!("fscrypt:{hex}").into_bytes();
-    name.push(0);
+    // The kernel looks a key up under a name that begins with the kind of
+    // filesystem holding the files: ext4 asks for `ext4:`, f2fs for `f2fs:`,
+    // and the generic one is `fscrypt:`. A recovery that only serves its own
+    // files can get away with one, but the programs that serve them over USB
+    // look in the keyring by name, so all the names are put in.
+    let prefixes = ["fscrypt", "ext4", "f2fs"];
+    let mut names: Vec<Vec<u8>> = prefixes
+        .iter()
+        .map(|p| {
+            let mut n = format!("{p}:{hex}").into_bytes();
+            n.push(0);
+            n
+        })
+        .collect();
+    let name = names.remove(0);
     let mut kind = b"logon\0".to_vec();
     // The older kind of policy keeps the key wrapped in the structure the
     // phone's own key store writes: the mode it encrypts in, the key itself,
@@ -180,39 +193,31 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
     if joined < 0 {
         return Err(std::io::Error::last_os_error()).context("make a session keyring");
     }
-    let added = unsafe {
-        libc::syscall(
-            libc::SYS_add_key,
-            kind.as_mut_ptr() as libc::c_long,
-            name.as_mut_ptr() as libc::c_long,
-            payload.as_ptr() as libc::c_long,
-            payload.len() as libc::c_long,
+    // Every program that reads the files looks its key up by name, so each
+    // name goes into each of the keyrings a program of this user searches.
+    let mut all_names = names;
+    all_names.insert(0, name);
+    for name in &all_names {
+        for ring in [
             KEY_SPEC_SESSION_KEYRING,
-        )
-    };
-    if added < 0 {
-        return Err(std::io::Error::last_os_error())
-            .with_context(|| format!("let a key named {} into the keyring", String::from_utf8_lossy(&name[..name.len() - 1])));
-    }
-    // The session keyring is this process's own, and a recovery that reads a
-    // phone's files does so from more than one program: the one that lists
-    // them, the one that installs from them, the one that serves them over
-    // USB. The user keyring is the one every program running as this user
-    // looks in, so the key goes there too.
-    for also in [KEY_SPEC_USER_KEYRING, KEY_SPEC_USER_SESSION_KEYRING] {
-        let put = unsafe {
-            libc::syscall(
-                libc::SYS_add_key,
-                kind.as_mut_ptr() as libc::c_long,
-                name.as_mut_ptr() as libc::c_long,
-                payload.as_ptr() as libc::c_long,
-                payload.len() as libc::c_long,
-                also,
-            )
-        };
-        if put < 0 {
-            let e = std::io::Error::last_os_error();
-            println!("skyward: the key {} did not go into keyring {also}: {e}", String::from_utf8_lossy(&name[..name.len() - 1]));
+            KEY_SPEC_USER_KEYRING,
+            KEY_SPEC_USER_SESSION_KEYRING,
+        ] {
+            let put = unsafe {
+                libc::syscall(
+                    libc::SYS_add_key,
+                    kind.as_mut_ptr() as libc::c_long,
+                    name.as_mut_ptr() as libc::c_long,
+                    payload.as_ptr() as libc::c_long,
+                    payload.len() as libc::c_long,
+                    ring,
+                )
+            };
+            if put < 0 {
+                let e = std::io::Error::last_os_error();
+                println!("skyward: the key {} did not go into keyring {ring}: {e}",
+                    String::from_utf8_lossy(&name[..name.len() - 1]));
+            }
         }
     }
     Ok(())

@@ -239,12 +239,6 @@ pub fn slot_sizes(slot: Slot) -> Result<Vec<(String, u64)>> {
     Ok(slot_partitions(&md, slot).into_iter().map(|p| (base(p, slot).to_string(), bytes(p))).collect())
 }
 
-/// How much room each of the slot's partitions takes. The newer code asks
-/// for this beside the sizes; a phone with a fixed layout has no room to
-/// measure, so its sizes are the room each one takes.
-pub fn slot_rooms(slot: Slot) -> Result<Vec<(String, u64)>> {
-    slot_sizes(slot)
-}
 
 /// One of the slot's logical partitions mapped whole under a name of its
 /// own, beside the mapping the recovery mounts, for a backup to read it or
