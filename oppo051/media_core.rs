@@ -70,6 +70,16 @@ impl Worker {
         let playback = Arc::new(Playback::default());
         let controls = playback.clone();
         let worker = Thread::start("media", move |tell| {
+            // A thread of its own starts with the keyrings of the one that
+            // made it, which is not the keyring the user's files were let
+            // into: it joins that one by name before it opens anything.
+            unsafe {
+                libc::syscall(
+                    libc::SYS_keyctl,
+                    1 as libc::c_long, // KEYCTL_JOIN_SESSION_KEYRING
+                    b"skyward\0".as_ptr() as libc::c_long,
+                );
+            }
             let result = open(Path::new(&path)).and_then(|file| match kind {
                 Kind::Image => image(file, bounds).map(|frame| { tell.tell(Event::Frame(frame)); }),
                 Kind::Video => video(file, bounds, raphael, volume, &controls, &stop, &pending, &tell),
