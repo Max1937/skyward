@@ -1681,7 +1681,17 @@ impl<'a> Pages<'a> {
     fn tick(&mut self, now: u64) -> Result<()> {
         // Keep the media player going while its page is up: each frame it
         // hands back is drawn there, and when it ends the player is let go.
-        if self.app.state.media.is_some() || self.app.screen() == skyward_ui::app::Screen::Media {
+        if self.app.screen() != skyward_ui::app::Screen::Media {
+            // The player belongs to the page: leaving it stops the work.
+            if let Some(worker) = self.media.take() {
+                worker.cancel();
+            }
+            if self.app.state.media.is_some() {
+                self.app.state.media = None;
+                self.app.redraw();
+            }
+        }
+        if self.app.screen() == skyward_ui::app::Screen::Media {
             if let Some(worker) = self.media.take() {
                 let mut keep = Some(worker);
                 for event in keep.as_ref().unwrap().events() {
