@@ -603,6 +603,8 @@ pub enum Effect {
     /// Merge the update that waits in the slot the phone runs from,
     /// telling how it goes with [`App::set_update`].
     Merge,
+    /// Start playing the media file the entry chose.
+    OpenMedia,
 }
 
 enum Drag {
@@ -1569,6 +1571,23 @@ impl App {
     }
 
     /// Something laid over the page changed (the clock): compose again.
+    /// Show a decoded frame on the media page, and open that page if it is
+    /// not already shown.
+    pub fn show_media(&mut self, name: String, kind: crate::media::Kind, frame: Option<crate::media::Frame>) {
+        self.state.media = Some(crate::media::View {
+            name,
+            kind,
+            frame,
+            status: None,
+            photo: crate::media::Photo::default(),
+            movie: crate::media::Movie::default(),
+        });
+        if self.screen() != Screen::Media {
+            self.open(Screen::Media);
+        }
+        self.redraw();
+    }
+
     pub fn redraw(&mut self) {
         self.dirty = true;
     }

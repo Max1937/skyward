@@ -231,7 +231,8 @@ impl Frame {
         Self::rgba(picture.dimensions(), picture.into_raw())
     }
 
-    pub(crate) fn draw_scaled(&self, canvas: &mut Canvas, bounds: Rect, clip: Rect) {
+    /// Draw this frame into `bounds`, limited to `clip`.
+    pub fn draw_scaled(&self, canvas: &mut Canvas, bounds: Rect, clip: Rect) {
         let left = bounds.x.max(clip.x).round() as i32;
         let right = (bounds.x + bounds.w).min(clip.x + clip.w).round() as i32;
         let top = bounds.y.max(clip.y).round() as i32;

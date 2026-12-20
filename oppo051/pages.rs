@@ -272,7 +272,6 @@ pub fn home(cx: &Ctx) -> Frame {
         Row::new(l.pick(texts::page::RESTORE)).icon(PURPLE, Icon::Restore),
         Row::new(l.pick(texts::page::MOUNT)).icon(SLATE, Icon::Mount),
         Row::new(l.pick(texts::page::DECRYPT)).icon(BLUE, Icon::Lock).trail(Trail::Value(fmt::data(l, &cx.state.data))),
-        Row::new(l.pick(texts::page::FILES)).icon(PURPLE, Icon::Folder),
     ]);
     out.extend(hits(&tools.rows, &[
         Action::Open(Screen::Install),
@@ -280,7 +279,6 @@ pub fn home(cx: &Ctx) -> Frame {
         Action::Open(Screen::Restore),
         Action::Open(Screen::Mount),
         Action::Open(Screen::Decrypt),
-        Action::OpenMedia,
     ]));
     y = tools.bottom + t.m.card_gap;
     let target = l.pick(REBOOT_TARGETS[cx.state.reboot].0);
@@ -3544,8 +3542,20 @@ mod tests {
 fn media(cx: &Ctx) -> Frame {
     let (t, f, l) = (cx.t, cx.f, cx.state.lang);
     let mut c = long_page(cx);
-    let y = widgets::list(&mut c, t, f, t.m.content_top, &[standing(
-        l.pick(texts::install::CHOOSE_IN_STORAGE), BLUE, Icon::Folder,
-        l.pick(texts::choose::TITLE))]).bottom;
-    Frame::new(t, c, Vec::new(), l.pick(texts::choose::TITLE), y)
+    let mut out = Vec::new();
+    if let Some(view) = &cx.state.media
+        && let Some(frame) = &view.frame
+    {
+        // The frame is decoded to exactly the panel's size; draw it over the
+        // whole area and leave a back hit at the top so the page can be left.
+        let bounds = Rect::new(0.0, 0.0, t.m.w as f32, t.m.h as f32);
+        frame.draw_scaled(&mut c, bounds, bounds);
+        out.push(Hit { rect: Rect::new(0.0, 0.0, t.m.w as f32, t.m.content_top), action: Action::Back });
+    } else {
+        let y = widgets::list(&mut c, t, f, t.m.content_top, &[standing(
+            l.pick(texts::choose::TITLE), BLUE, Icon::Folder,
+            l.pick(texts::install::CHOOSE_IN_STORAGE))]).bottom;
+        return Frame::new(t, c, Vec::new(), l.pick(texts::choose::TITLE), y);
+    }
+    Frame::new(t, c, out, l.pick(texts::choose::TITLE), t.m.h as f32)
 }

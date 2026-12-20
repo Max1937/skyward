@@ -4,6 +4,7 @@ use crate::filework;
 use crate::haptics::Haptics;
 use crate::relabel;
 use crate::input::{monotonic_ms, Event, Inputs};
+use crate::media;
 use crate::merge;
 use crate::partwork;
 use crate::pty;
@@ -1212,6 +1213,8 @@ struct Pages<'a> {
     leave: Target,
     leave_at: Option<u64>,
     installer: Option<Installer>,
+    /// The media player the separate entry started, if any.
+    media: Option<media::Worker>,
     /// The install the system asked for, until the data partition it is in
     /// opens, or the user whose own files hold it unlocks them.
     pending: Option<Pending>,
@@ -1456,6 +1459,7 @@ impl<'a> Pages<'a> {
             leave_at: None,
             request,
             installer: None,
+            media: None,
             pending: None,
             rescue_leaves: None,
             eraser: None,
@@ -1675,6 +1679,33 @@ impl<'a> Pages<'a> {
     /// What time passing asks for: the motor's clicks and ticks, and the
     /// status bar's clock drawn again as its minute turns.
     fn tick(&mut self, now: u64) -> Result<()> {
+        // Keep the media player going while its page is up: each frame it
+        // hands back is drawn there, and when it ends the player is let go.
+        if self.app.state.media.is_some() || self.app.screen() == skyward_ui::app::Screen::Media {
+            if let Some(worker) = self.media.take() {
+                let mut keep = Some(worker);
+                for event in keep.as_ref().unwrap().events() {
+                    match event {
+                        media::Event::Frame(frame) | media::Event::VideoFrame { frame, .. } => {
+                            let (name, kind) = {
+                                let v = self.app.state.media.as_ref();
+                                (v.map(|x| x.name.clone()).unwrap_or_default(),
+                                 v.map(|x| x.kind).unwrap_or(skyward_ui::media::Kind::Video))
+                            };
+                            self.app.show_media(name, kind, Some(frame));
+                        }
+                        media::Event::Done(result) => {
+                            if let Err(e) = result {
+                                self.app.report(&format!("{e:#}"), now);
+                            }
+                            keep = None;
+                        }
+                        _ => {}
+                    }
+                }
+                self.media = keep;
+            }
+        }
         for fx in self.app.tick(now) {
             match fx {
                 Effect::Haptic => self.click()?,
@@ -2546,6 +2577,19 @@ impl Pages<'_> {
             Effect::Reboot(target) => {
                 self.done_with_request()?;
                 power(target)?
+            }
+            Effect::OpenMedia => {
+                // The file the user tapped is held by the state; the player
+                // opens just that one.
+                if let Some(path) = self.app.state.media_path.clone() {
+                    let kind = skyward_ui::media::Kind::from_name(&path).unwrap_or(skyward_ui::media::Kind::Video);
+                    match media::Worker::start(path, kind, (720, 1520), true, 100) {
+                        Ok(worker) => self.media = Some(worker),
+                        Err(e) => self.app.report(&format!("{e:#}"), now),
+                    }
+                } else {
+                    self.app.report("no media file chosen", now);
+                }
             }
             Effect::Dismiss => self.done_with_request()?,
             Effect::FactoryReset => self.reset_asked(now)?,

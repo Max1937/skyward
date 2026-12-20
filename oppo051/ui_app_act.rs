@@ -32,7 +32,7 @@ impl App {
                 self.settle_page();
                 self.refresh();
             }
-            Action::OpenMedia => { self.open(Screen::Media); self.refresh(); },
+            Action::OpenMedia => { self.open(Screen::Media); return vec![Effect::OpenMedia]; },
             Action::Back | Action::CloseSearch => return self.back(now),
             Action::Theme { dark } => {
                 if self.state.dark != dark {
@@ -387,6 +387,11 @@ impl App {
                         let scroll = self.top().1;
                         self.state.folder_mut(screen).leave(scroll);
                         return vec![Effect::ReadPlace(place, path)];
+                    }
+                    FileKind::File if let Some(kind) = crate::media::Kind::from_name(&entry.name) => {
+                        self.state.media_path = Some(path.clone());
+                        self.open(Screen::Media);
+                        return vec![Effect::OpenMedia];
                     }
                     FileKind::File | FileKind::Link { folder: false, .. } => return self.install_file(place, path, entry.size, now),
                     FileKind::Special => unreachable!("a place lists no special files"),
