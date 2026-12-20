@@ -90,6 +90,26 @@ impl Worker {
         Ok(Self { cancelled, frames, playback, worker })
     }
 
+    /// Same, with the file already opened by the caller: the thread that
+    /// opens it must be one the user's key is in.
+    pub fn start_opened(input: File, kind: Kind, bounds: (u32, u32), raphael: bool, volume: u8) -> Result<Self> {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let stop = cancelled.clone();
+        let frames = Arc::new(VideoFrames::default());
+        let pending = frames.clone();
+        let playback = Arc::new(Playback::default());
+        let controls = playback.clone();
+        let worker = Thread::start("media", move |tell| {
+            let result = match kind {
+                Kind::Image => image(input, bounds).map(|frame| { tell.tell(Event::Frame(frame)); }),
+                Kind::Video => video(input, bounds, raphael, volume, &controls, &stop, &pending, &tell),
+                Kind::Audio => audio(input, raphael, volume, &controls, &stop, &tell),
+            };
+            tell.tell(Event::Done(result));
+        })?;
+        Ok(Self { cancelled, frames, playback, worker })
+    }
+
     pub fn fd(&self) -> RawFd { self.worker.fd() }
     pub fn cancel(&self) { self.cancelled.store(true, Ordering::Relaxed); }
 

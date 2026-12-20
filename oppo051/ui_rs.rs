@@ -2584,8 +2584,13 @@ impl Pages<'_> {
                 if let (Some(rel), Some(place)) = (self.app.state.media_path.clone(), self.app.state.media_place) {
                     let path = in_place(place, &rel).to_string_lossy().into_owned();
                     let kind = skyward_ui::media::Kind::from_name(&path).unwrap_or(skyward_ui::media::Kind::Video);
-                    match media::Worker::start(path, kind, (720, 1520), false, 0) {
-                        Ok(worker) => self.media = Some(worker),
+                    // Opened here, where the user's key is: a thread of its
+                    // own does not inherit it and cannot open these files.
+                    match std::fs::File::open(&path).context("open media file") {
+                        Ok(file) => match media::Worker::start_opened(file, kind, (720, 1520), false, 0) {
+                            Ok(worker) => self.media = Some(worker),
+                            Err(e) => self.app.report(&format!("{e:#}"), now),
+                        },
                         Err(e) => self.app.report(&format!("{e:#}"), now),
                     }
                 } else {
