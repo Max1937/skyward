@@ -2586,7 +2586,9 @@ impl Pages<'_> {
                     let kind = skyward_ui::media::Kind::from_name(&path).unwrap_or(skyward_ui::media::Kind::Video);
                     // Opened here, where the user's key is: a thread of its
                     // own does not inherit it and cannot open these files.
-                    match std::fs::File::open(&path).context("open media file") {
+                    let opened = std::fs::File::open(&path).context("open media file");
+                    let _ = skyward_sys::kmsg(&format!("media: open {path} -> {}", opened.is_ok()));
+                    match opened {
                         Ok(file) => match media::Worker::start_opened(file, kind, (720, 1520), false, 0) {
                             Ok(worker) => self.media = Some(worker),
                             Err(e) => self.app.report(&format!("{e:#}"), now),
