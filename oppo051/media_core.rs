@@ -159,14 +159,18 @@ fn landscape_filter(screen: (u32, u32), profile: VideoProfile) -> ((u32, u32), S
     ((height, width), filter)
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum VideoCodec { H264, Hevc, Other }
+
 #[derive(Clone, Copy)]
 struct VideoProfile {
     rate: (u64, u64),
     short_edge: u32,
+    codec: VideoCodec,
 }
 
 impl Default for VideoProfile {
-    fn default() -> Self { Self { rate: VIDEO_RATE_DEFAULT, short_edge: VIDEO_SHORT_EDGE } }
+    fn default() -> Self { Self { rate: VIDEO_RATE_DEFAULT, short_edge: VIDEO_SHORT_EDGE, codec: VideoCodec::Other } }
 }
 
 impl VideoProfile {
@@ -210,6 +214,11 @@ impl MediaInfo {
                 }
                 Some("video") if !found_video => {
                     found_video = true;
+                    match get("codec_name") {
+                        Some("h264") => info.video.codec = VideoCodec::H264,
+                        Some("hevc") => info.video.codec = VideoCodec::Hevc,
+                        _ => {}
+                    }
                     if let Some((num, den)) = get("avg_frame_rate").and_then(|rate| rate.split_once('/'))
                         .and_then(|(num, den)| Some((num.parse::<u64>().ok()?, den.parse::<u64>().ok()?)))
                         && den > 0 && num >= den && num <= u64::from(u32::MAX) && num <= den.saturating_mul(VIDEO_RATE)
@@ -239,7 +248,7 @@ fn probe(input: File, stop: &AtomicBool, formats: &str) -> Option<MediaInfo> {
     let mut command = Command::new(PROBE);
     command.env_clear().current_dir("/").stdin(Stdio::from(input)).stdout(Stdio::piped()).stderr(Stdio::null())
         .args(["-v", "error", "-max_alloc", "67108864", "-protocol_whitelist", "fd", "-format_whitelist",
-            formats, "-show_entries", "stream=index,codec_type,width,height,avg_frame_rate:stream_disposition=attached_pic:stream_tags=comment:format=duration", "-of", "compact", "-i", "fd:"]);
+            formats, "-show_entries", "stream=index,codec_type,codec_name,width,height,avg_frame_rate:stream_disposition=attached_pic:stream_tags=comment:format=duration", "-of", "compact", "-i", "fd:"]);
     less_privilege(&mut command, 65534);
     let text = capture(command, 16 << 10, Duration::from_secs(3), || stop.load(Ordering::Relaxed))?;
     Some(MediaInfo::from_probe(std::str::from_utf8(&text).ok()?))
@@ -374,6 +383,18 @@ fn decode_video(input: File, bounds: (u32, u32), profile: VideoProfile, playback
 fn video_decoder(input: File, bounds: (u32, u32), profile: VideoProfile, start: u32) -> ((u32, u32), Command) {
     let (size, filter) = landscape_filter(bounds, profile);
     let mut command = decoder(input, "2");
+    // The phone's Venus decoder is the v4l2_m2m node /dev/video32. The
+    // decoder runs as an unprivileged user, so the node is opened up first.
+    let hardware = match profile.codec {
+        VideoCodec::H264 if Path::new("/dev/video32").exists() => Some("h264_v4l2m2m"),
+        VideoCodec::Hevc if Path::new("/dev/video32").exists() => Some("hevc_v4l2m2m"),
+        _ => None,
+    };
+    if let Some(name) = hardware {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions("/dev/video32", std::fs::Permissions::from_mode(0o666));
+        command.args(["-c:v", name]);
+    }
     if start != 0 {
         command.args(["-ss", &format!("{}.{:03}", start / 1000, start % 1000)]);
     }
