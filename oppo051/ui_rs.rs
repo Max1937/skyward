@@ -2586,6 +2586,9 @@ impl Pages<'_> {
                     let kind = skyward_ui::media::Kind::from_name(&path).unwrap_or(skyward_ui::media::Kind::Video);
                     // Opened here, where the user's key is: a thread of its
                     // own does not inherit it and cannot open these files.
+                    // The keys were let into a keyring one thread made
+                    // for itself; this thread puts them into its own.
+                    skyward_crypto::fscrypt::reinstall_in_place();
                     let opened = std::fs::File::open(&path).context("open media file");
                     let _ = skyward_sys::kmsg(&format!("media: open {path} -> {}", opened.is_ok()));
                     match opened {

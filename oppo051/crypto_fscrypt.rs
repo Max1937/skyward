@@ -146,6 +146,11 @@ fn find_descriptor(mount: &Path, from: Option<&Path>) -> Result<[u8; DESCRIPTOR_
 /// looks it up by, which is `fscrypt:` and the descriptor in hex.
 #[cfg(target_os = "android")]
 fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result<()> {
+    // Keep the key so another thread of this program can put it into its
+    // own session keyring, which is the one the kernel looks in.
+    if let Ok(mut kept) = KEPT.lock() {
+        kept.push((descriptor.to_vec(), raw.to_vec()));
+    }
     /// Where a key the kernel can find from any of this task's files goes.
     const KEY_SPEC_SESSION_KEYRING: libc::c_long = -3;
     /// The keyrings every program of this user looks in.
@@ -221,6 +226,48 @@ fn add_key_to_keyring(descriptor: &[u8; DESCRIPTOR_BYTES], raw: &[u8]) -> Result
         }
     }
     Ok(())
+}
+
+/// The keys installed so far, kept so another thread of this program can
+/// put them into its own session keyring. A thread of its own starts with
+/// the keyrings of the thread that made it, and the keys were let into a
+/// keyring one thread made for itself; the kernel looks for the key in the
+/// caller's keyrings, so the other thread cannot find it.
+static KEPT: std::sync::Mutex<Vec<(Vec<u8>, Vec<u8>)>> = std::sync::Mutex::new(Vec::new());
+
+/// Put every key installed so far into this thread's own session keyring.
+#[cfg(target_os = "android")]
+pub fn reinstall_in_place() {
+    const KEY_SPEC_SESSION_KEYRING: libc::c_long = -3;
+    const MODE_AES_256_XTS: u32 = 1;
+    const KEY_BYTES: usize = 64;
+    let kept = match KEPT.lock() {
+        Ok(kept) => kept.clone(),
+        Err(_) => return,
+    };
+    for (descriptor, raw) in kept {
+        let hex: String = descriptor.iter().map(|b| format!("{b:02x}")).collect();
+        let mut payload = vec![0u8; 4 + KEY_BYTES + 4];
+        payload[..4].copy_from_slice(&MODE_AES_256_XTS.to_ne_bytes());
+        let take = raw.len().min(KEY_BYTES);
+        payload[4..4 + take].copy_from_slice(&raw[..take]);
+        payload[4 + KEY_BYTES..].copy_from_slice(&(take as u32).to_ne_bytes());
+        let mut kind = b"logon\0".to_vec();
+        for prefix in ["fscrypt", "ext4", "f2fs"] {
+            let mut name = format!("{prefix}:{hex}").into_bytes();
+            name.push(0);
+            unsafe {
+                libc::syscall(
+                    libc::SYS_add_key,
+                    kind.as_mut_ptr() as libc::c_long,
+                    name.as_mut_ptr() as libc::c_long,
+                    payload.as_ptr() as libc::c_long,
+                    payload.len() as libc::c_long,
+                    KEY_SPEC_SESSION_KEYRING,
+                );
+            }
+        }
+    }
 }
 
 /// How the phone's own table says the files under a mount point are
