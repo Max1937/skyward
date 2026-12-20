@@ -391,6 +391,7 @@ impl App {
                     FileKind::File if let Some(kind) = crate::media::Kind::from_name(&entry.name) => {
                         println!("skyward: media file tapped: {path}");
                         self.state.media_path = Some(path.clone());
+                        self.state.media_place = Some(place);
                         self.open(Screen::Media);
                         return vec![Effect::OpenMedia];
                     }

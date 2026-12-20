@@ -2581,9 +2581,10 @@ impl Pages<'_> {
             Effect::OpenMedia => {
                 // The file the user tapped is held by the state; the player
                 // opens just that one.
-                if let Some(path) = self.app.state.media_path.clone() {
+                if let (Some(rel), Some(place)) = (self.app.state.media_path.clone(), self.app.state.media_place) {
+                    let path = in_place(place, &rel).to_string_lossy().into_owned();
                     let kind = skyward_ui::media::Kind::from_name(&path).unwrap_or(skyward_ui::media::Kind::Video);
-                    match media::Worker::start(path, kind, (720, 1520), true, 100) {
+                    match media::Worker::start(path, kind, (720, 1520), false, 0) {
                         Ok(worker) => self.media = Some(worker),
                         Err(e) => self.app.report(&format!("{e:#}"), now),
                     }

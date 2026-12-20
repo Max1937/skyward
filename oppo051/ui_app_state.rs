@@ -199,12 +199,15 @@ pub struct State {
     pub media: Option<crate::media::View>,
     /// The media file the separate entry is to play.
     pub media_path: Option<String>,
+    /// The place the chosen media file sits in.
+    pub media_place: Option<Place>,
 }
 
 impl Default for State {
     fn default() -> Self {
         State {
             media: None,
+            media_place: None,
             media_path: None,
             lang: Lang::Hans,
             language_chosen: false,
