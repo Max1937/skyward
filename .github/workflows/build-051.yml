@@ -1,11 +1,11 @@
-name: Build Skyward 0.6.1 for OPPO A57
+name: Build Skyward 0.5.1 for OPPO A57
 
-# Builds Skyward 0.6.1 for the OPPO A57 (MSM8940). Upstream 0.6.1 source is
+# Builds Skyward 0.5.1 for the OPPO A57 (MSM8940). Upstream 0.5.1 source is
 # fetched at build time; this fork's four port files under oppo051/ are
 # layered on top:
 #   - haptics.rs  : sysfs timed-motor fallback (A57 has no FF_PERIODIC device)
 #   - pack main.rs: skyward-pack recovery --kernel (custom 4.19 kernel)
-#   - a57.toml    : the device config, on the 0.6.1 schema
+#   - a57.toml    : the device config, on the 0.5.1 schema
 # The 4.19 kernel is built from XuexGao/android_kernel_oppo_msm8937.
 on:
   workflow_dispatch:
@@ -25,20 +25,20 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   UPSTREAM: kirklin/skyward
-  # The commit upstream tagged as the 0.6.1 release. `main` moves on, and
-  # this port is written against 0.6.1's configuration schema.
-  # The commit upstream tagged as the 0.6.1 release: `main` has moved
-  # on to 0.5.2, and this port is written against 0.6.1's schema.
-  UPSTREAM_REF: fdabdfe6ff9844f93cf4c0b193b1e454d8dbd745
+  # The commit upstream tagged as the 0.5.1 release. `main` moves on, and
+  # this port is written against 0.5.1's configuration schema.
+  # The commit upstream tagged as the 0.5.1 release: `main` has moved
+  # on to 0.5.2, and this port is written against 0.5.1's schema.
+  UPSTREAM_REF: 43ec6da19402cf344b966bbb8c85c04fd2ffdcad
   KERNEL_REPOSITORY: XuexGao/android_kernel_oppo_msm8937
   KERNEL_REF: lineage-22.1-k4.19
   CLANG_URL: https://github.com/ZyCromerZ/Clang/releases/download/13.0.1-20230207-release/Clang-13.0.1-20230207.tar.gz
 
 jobs:
   source:
-    # Fetch upstream 0.6.1 and layer our port files, then hand the tree to
+    # Fetch upstream 0.5.1 and layer our port files, then hand the tree to
     # the other jobs as an artifact.
-    name: Prepare 0.6.1 source with the A57 port
+    name: Prepare 0.5.1 source with the A57 port
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.src.outputs.version }}
@@ -51,7 +51,7 @@ jobs:
           mkdir upstream && tar xzf upstream.tar.gz -C upstream --strip-components=1
           test -f upstream/Cargo.toml
           ver=$(python3 -c 'import tomllib; print(tomllib.load(open("upstream/Cargo.toml","rb"))["workspace"]["package"]["version"])')
-          test "$ver" = "0.6.1" || { echo "::error::upstream version is $ver, expected 0.6.1"; exit 1; }
+          test "$ver" = "0.5.1" || { echo "::error::upstream version is $ver, expected 0.5.1"; exit 1; }
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           # Layer the A57 port files over upstream.
           cp oppo051/haptics.rs upstream/crates/skyward/src/haptics.rs
