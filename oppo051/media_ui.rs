@@ -250,6 +250,40 @@ impl Frame {
         }
     }
 
+    /// Fill the whole canvas from a frame that is an exact integer
+    /// divisor of it (for example 360x760 on a 720x1520 panel), by
+    /// repeating each pixel into a block. This is a row of memcpy calls
+    /// instead of a million blends, so a lower-resolution decode can
+    /// still cover the whole screen smoothly.
+    pub fn fill_video_factor(&self, canvas: &mut Canvas, factor: usize) -> bool {
+        if !canvas.whole()
+            || factor == 0
+            || canvas.w != self.size.0 * factor as u32
+            || canvas.h != self.size.1 * factor as u32
+            || self.pixels.len() != (self.size.0 as usize * self.size.1 as usize * 4)
+        {
+            return false;
+        }
+        let sw = self.size.0 as usize;
+        let sh = self.size.1 as usize;
+        let stride = sw * 4;
+        for y in 0..sh {
+            let src = &self.pixels[y * stride..(y + 1) * stride];
+            // Build one expanded row, then copy it factor times.
+            let mut wide = Vec::with_capacity(stride * factor);
+            for px in src.chunks_exact(4) {
+                for _ in 0..factor {
+                    wide.extend_from_slice(px);
+                }
+            }
+            for dy in 0..factor {
+                let row = (y * factor + dy) * canvas.w as usize * 4;
+                canvas.data[row..row + wide.len()].copy_from_slice(&wide);
+            }
+        }
+        true
+    }
+
     pub fn fill_video(&self, canvas: &mut Canvas) {
         let (width, height) = self.size;
         if canvas.whole() && (canvas.w, canvas.h) == self.size {

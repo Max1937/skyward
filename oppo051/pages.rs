@@ -3549,7 +3549,9 @@ fn media(cx: &Ctx) -> Frame {
         // The frame is decoded to exactly the panel's size: the fast fill
         // path copies it straight across. A tap anywhere leaves the page,
         // which stops the player rather than letting it run to the end.
-        frame.fill_video(&mut c);
+        if !frame.fill_video_factor(&mut c, 2) {
+            frame.fill_video(&mut c);
+        }
         out.push(Hit { rect: Rect::new(0.0, 0.0, t.m.w as f32, t.m.h as f32), action: Action::Back });
     } else {
         let y = widgets::list(&mut c, t, f, t.m.content_top, &[standing(

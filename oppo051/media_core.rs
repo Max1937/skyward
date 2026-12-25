@@ -150,13 +150,20 @@ fn image(input: File, bounds: (u32, u32)) -> Result<Frame> {
 }
 
 fn landscape_filter(screen: (u32, u32), profile: VideoProfile) -> ((u32, u32), String) {
-    let (short, long) = (screen.0.min(screen.1).max(2), screen.0.max(screen.1).max(2));
-    let width_at_short_limit = u64::from(long) * u64::from(short.min(profile.short_edge)) / u64::from(short);
-    let width = (width_at_short_limit as u32).clamp(2, VIDEO_LONG_EDGE) & !1;
-    let height = ((u64::from(width) * u64::from(short) / u64::from(long)) as u32).max(2) & !1;
+    // Half-res portrait: the video is rotated 90 degrees so a landscape clip
+    // fills the portrait panel, and scaled to half the panel size so the
+    // decoder writes only a quarter of the pixels. The UI expands it 2x.
+    let (w, h) = (screen.0, screen.1);
+    let (short, long) = (w.min(h), w.max(h));
+    let out_w = (short / 2).max(2) & !1;   // 360
+    let out_h = (long / 2).max(2) & !1;    // 760
+    // Before transpose=clock, the landscape size is (out_h, out_w).
     let (num, den) = profile.rate;
-    let filter = format!("fps={num}/{den}:start_time=0,crop=w='max(1,min(iw,iw*{width}/{height}/if(gt(dar,0),dar,a)))':h=ih:exact=1,scale=w='max(2,min({width},2*round({height}*if(gt(dar,0),dar,a)/2)))':h={height}:flags=fast_bilinear:reset_sar=1,format=yuv420p,transpose=clock,pad={height}:{width}:0:(oh-ih)/2,format=rgba");
-    ((height, width), filter)
+    let filter = format!(
+        "fps={num}/{den}:start_time=0,scale={ow}:{oh}:flags=fast_bilinear:reset_sar=1,format=yuv420p,transpose=clock,format=rgba",
+        ow = out_h, oh = out_w
+    );
+    ((out_w, out_h), filter)
 }
 
 #[derive(Clone, Copy, PartialEq)]
