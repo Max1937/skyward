@@ -150,20 +150,17 @@ fn image(input: File, bounds: (u32, u32)) -> Result<Frame> {
 }
 
 fn landscape_filter(screen: (u32, u32), profile: VideoProfile) -> ((u32, u32), String) {
-    // Half-res portrait: the video is rotated 90 degrees so a landscape clip
-    // fills the portrait panel, and scaled to half the panel size so the
-    // decoder writes only a quarter of the pixels. The UI expands it 2x.
-    let (w, h) = (screen.0, screen.1);
-    let (short, long) = (w.min(h), w.max(h));
-    let out_w = (short / 2).max(2) & !1;   // 360
-    let out_h = (long / 2).max(2) & !1;    // 760
-    // Before transpose=clock, the landscape size is (out_h, out_w).
+    // Half-resolution portrait canvas: the landscape video is shown without
+    // rotation, centred in a 16:9 band, and the UI expands the whole frame
+    // by two to fill the panel. A quarter of the pixels keeps the A53 fast.
+    let w = (screen.0.min(screen.1) / 2).max(2) & !1;   // 360
+    let h = (screen.0.max(screen.1) / 2).max(2) & !1;   // 760
+    let vh = (w * 9 / 16).max(2) & !1;                  // 202
     let (num, den) = profile.rate;
     let filter = format!(
-        "fps={num}/{den}:start_time=0,scale={ow}:{oh}:flags=fast_bilinear:reset_sar=1,format=yuv420p,transpose=clock,format=rgba",
-        ow = out_h, oh = out_w
+        "fps={num}/{den}:start_time=0,scale={w}:{vh}:force_original_aspect_ratio=decrease:flags=fast_bilinear,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,format=rgba"
     );
-    ((out_w, out_h), filter)
+    ((w, h), filter)
 }
 
 #[derive(Clone, Copy, PartialEq)]
