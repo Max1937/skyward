@@ -386,8 +386,7 @@ fn video_decoder(input: File, bounds: (u32, u32), profile: VideoProfile, start: 
     if start != 0 {
         command.args(["-ss", &format!("{}.{:03}", start / 1000, start % 1000)]);
     }
-    command.args(["-format_whitelist", VIDEO_FORMATS, "-threads", VIDEO_THREADS, "-max_pixels", "2073600",
-        "-skip_loop_filter", "all", "-flags2", "fast", "-sws_flags", "fast_bilinear",
+    command.args(["-format_whitelist", VIDEO_FORMATS, "-threads", "4", "-max_pixels", "8294400",
         "-i", "fd:", "-map", "0:V:0", "-an", "-sn", "-dn", "-vf", &filter, "-pix_fmt", "rgba",
         "-threads", "1", "-f", "rawvideo", "pipe:1"]);
     (size, command)
