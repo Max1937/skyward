@@ -16,10 +16,10 @@ const AUDIO_FORMATS: &str = "mp3,flac,wav,mov,aac,ogg";
 const MAX_COVER_BYTES: usize = 8 << 20;
 const MAX_COVER_EDGE: u32 = 768;
 const VIDEO_FORMATS: &str = "mov,matroska,webm,avi,mpeg,mpegts";
-const VIDEO_RATE: u64 = 60;
+const VIDEO_RATE: u64 = 30;
 const VIDEO_RATE_DEFAULT: (u64, u64) = (VIDEO_RATE, 1);
 const VIDEO_THREADS: &str = "8";
-const VIDEO_SHORT_EDGE: u32 = 1080;
+const VIDEO_SHORT_EDGE: u32 = 720;
 const VIDEO_LONG_EDGE: u32 = 2340;
 const VIDEO_PREFETCH: usize = 3;
 const VIDEO_BUFFERS: usize = VIDEO_PREFETCH + 4;
@@ -386,7 +386,8 @@ fn video_decoder(input: File, bounds: (u32, u32), profile: VideoProfile, start: 
     if start != 0 {
         command.args(["-ss", &format!("{}.{:03}", start / 1000, start % 1000)]);
     }
-    command.args(["-format_whitelist", VIDEO_FORMATS, "-threads", VIDEO_THREADS, "-max_pixels", "8294400",
+    command.args(["-format_whitelist", VIDEO_FORMATS, "-threads", VIDEO_THREADS, "-max_pixels", "2073600",
+        "-skip_loop_filter", "all", "-flags2", "fast", "-sws_flags", "fast_bilinear",
         "-i", "fd:", "-map", "0:V:0", "-an", "-sn", "-dn", "-vf", &filter, "-pix_fmt", "rgba",
         "-threads", "1", "-f", "rawvideo", "pipe:1"]);
     (size, command)
